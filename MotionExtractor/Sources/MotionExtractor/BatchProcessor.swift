@@ -38,6 +38,7 @@ final class BatchProcessor: ObservableObject {
 
         // Snapshot the current settings at start.
         let spec = model.effect.filterSpec(frames: model.framesCount, options: model.effectOptions)
+            .stabilized(model.stabilize)
         let encoder = model.encoder
         let quality = model.quality
         let audio = model.audioMode

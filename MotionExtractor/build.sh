@@ -72,11 +72,15 @@ mkdir -p "$MACOS_DIR" "$RES" "$LIBDIR"
 cp "$BIN_PATH" "$MACOS_DIR/$APP_NAME"
 cp "$SCRIPT_DIR/Info.plist.in" "$CONTENTS/Info.plist"
 
-# App icon — generate on first build, then bundle it.
-if [ ! -f "$SCRIPT_DIR/Resources/AppIcon.icns" ]; then
+# App icon — (re)generate when missing, or when the generator or version has changed
+# (the icon carries a version badge, so a version bump must redraw it).
+ICON="$SCRIPT_DIR/Resources/AppIcon.icns"
+if [ ! -f "$ICON" ] \
+   || [ "$SCRIPT_DIR/Tools/make-icon.swift" -nt "$ICON" ] \
+   || [ "$SCRIPT_DIR/Info.plist.in" -nt "$ICON" ]; then
     note "Generating app icon…"
     mkdir -p "$SCRIPT_DIR/Resources"
-    swift "$SCRIPT_DIR/Tools/make-icon.swift" "$SCRIPT_DIR/Resources/AppIcon.icns" || warn "icon generation failed"
+    ( cd "$SCRIPT_DIR" && swift Tools/make-icon.swift "$ICON" ) || warn "icon generation failed"
 fi
 [ -f "$SCRIPT_DIR/Resources/AppIcon.icns" ] && cp "$SCRIPT_DIR/Resources/AppIcon.icns" "$RES/AppIcon.icns"
 

@@ -198,6 +198,31 @@ final class FFmpegRunner: @unchecked Sendable {
         }
     }
 
+    /// Runs ffmpeg with a caller-supplied argument list to completion (used for one-shot exports
+    /// like a still PNG or a GIF, which don't fit the streaming video path).
+    static func runRaw(_ args: [String]) async throws {
+        let ffmpeg = try FFmpegLocator.require("ffmpeg")
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            let process = Process()
+            process.executableURL = ffmpeg
+            process.arguments = args
+            let errPipe = Pipe()
+            process.standardError = errPipe
+            process.standardOutput = Pipe()
+            process.terminationHandler = { proc in
+                if proc.terminationStatus == 0 {
+                    cont.resume()
+                } else {
+                    let data = errPipe.fileHandleForReading.readDataToEndOfFile()
+                    let tail = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+                    cont.resume(throwing: RunError.ffmpegFailed(code: proc.terminationStatus, stderrTail: tail))
+                }
+            }
+            do { try process.run() }
+            catch { cont.resume(throwing: RunError.launchFailed(error.localizedDescription)) }
+        }
+    }
+
     func cancel() {
         lock.lock()
         cancelledByUser = true

@@ -7,7 +7,7 @@ struct MotionExtractorApp: App {
     var body: some Scene {
         WindowGroup("Motion Extractor") {
             ContentView(model: model)
-                .frame(minWidth: 940, minHeight: 600)
+                .frame(minWidth: 840, minHeight: 560)
         }
         .windowResizability(.contentMinSize)
         .defaultSize(width: 1040, height: 680)
@@ -37,6 +37,13 @@ struct AppCommands: Commands {
             Button("Quick Preview") { model.quickPreview() }
                 .keyboardShortcut("p", modifiers: .command)
                 .disabled(model.inputURL == nil || model.isRunning)
+            Divider()
+            Button("Export Frame (PNG)…") { model.exportFrame() }
+                .keyboardShortcut("e", modifiers: .command)
+                .disabled(model.inputURL == nil || model.isExporting)
+            Button("Export GIF…") { model.exportGIF() }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+                .disabled(model.inputURL == nil || model.isExporting)
         }
     }
 }

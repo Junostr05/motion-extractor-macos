@@ -8,11 +8,17 @@ struct SidebarView: View {
     @State private var showSavePreset = false
     @State private var presetName = ""
 
+    // Remembered collapse state per section.
+    @AppStorage("sec.effect") private var secEffect = true
+    @AppStorage("sec.frame")  private var secFrame = true
+    @AppStorage("sec.output") private var secOutput = true
+    @AppStorage("sec.trim")   private var secTrim = true
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 14) {
                 files
-                section("Effect") {
+                section("Effect", $secEffect) {
                     presetMenu
                     EffectGalleryView(model: model)
                     Text(model.effect.summary)
@@ -22,16 +28,19 @@ struct SidebarView: View {
                     if hasEffectControls { effectControls }
                 }
                 if model.supportsFrameShift {
-                    section("Frame shift") { frameShiftControl }
+                    section("Frame shift", $secFrame) { frameShiftControl }
                 }
-                section("Output") {
+                section("Output", $secOutput) {
                     encoderPicker
                     qualityPicker
                     menuPicker("Audio", selection: $model.audioMode,
                                options: AudioMode.allCases) { $0.label }
+                    Toggle(isOn: $model.stabilize) { Text("Stabilize input (deshake)").font(.callout) }
+                        .toggleStyle(.switch).controlSize(.small).disabled(model.isRunning)
+                        .help("Run ffmpeg's deshake on the source before applying the effect")
                 }
                 if model.hasTrim {
-                    section("Trim") { trimControl }
+                    section("Trim", $secTrim) { trimControl }
                 }
                 commandDisclosure
             }
@@ -39,15 +48,20 @@ struct SidebarView: View {
         }
     }
 
-    // MARK: - Section scaffold
+    // MARK: - Section scaffold (collapsible, state persisted)
 
     private func section<Content: View>(_ title: String,
+                                        _ expanded: Binding<Bool>,
                                         @ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let built = content()
+        return DisclosureGroup(isExpanded: expanded) {
+            VStack(alignment: .leading, spacing: 10) { built }
+                .padding(.top, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } label: {
             Text(title.uppercased())
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(.tertiary)
-            content()
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -148,8 +162,21 @@ struct SidebarView: View {
                               display: "\(model.blurStepsInt)")
             }
             if model.supportsDecay {
-                labeledSlider("Trail persistence", value: $model.decay, range: 0.80...0.99,
-                              display: String(format: "%.2f", model.decay))
+                Toggle(isOn: $model.accumulate) {
+                    Text("Accumulate (never fade)").font(.callout)
+                }
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .disabled(model.isRunning)
+                .help("Trails build up permanently — nothing ever fades away")
+
+                if model.accumulate {
+                    Text("Trails stay on screen for the whole clip.")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    labeledSlider("Trail persistence", value: $model.decay, range: 0.80...0.999,
+                                  display: String(format: "%.3f", model.decay))
+                }
             }
             if model.effect.usesHeatmapPalette {
                 menuPicker("Palette", selection: $model.heatmapPalette,
@@ -187,13 +214,14 @@ struct SidebarView: View {
     private func menuPicker<T: Hashable & Identifiable>(
         _ title: String, selection: Binding<T>, options: [T], label: @escaping (T) -> String
     ) -> some View {
-        HStack {
+        HStack(spacing: 8) {
             Text(title).font(.callout).foregroundStyle(.secondary)
-            Spacer()
+                .fixedSize()
+            Spacer(minLength: 4)
             Picker(title, selection: selection) {
                 ForEach(options) { Text(label($0)).tag($0) }
             }
-            .labelsHidden().pickerStyle(.menu).fixedSize().disabled(model.isRunning)
+            .labelsHidden().pickerStyle(.menu).disabled(model.isRunning)
         }
     }
 
@@ -227,7 +255,7 @@ struct SidebarView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Quality").font(.callout).foregroundStyle(.secondary)
             Picker("Quality", selection: $model.quality) {
-                ForEach(Quality.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(Quality.allCases) { Text($0.shortLabel).tag($0) }
             }
             .labelsHidden()
             .pickerStyle(.segmented)

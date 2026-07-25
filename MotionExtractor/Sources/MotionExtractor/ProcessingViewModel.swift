@@ -15,12 +15,14 @@ final class ProcessingViewModel: ObservableObject {
     @Published var quality: Quality = .standard { didSet { persist() } }
     @Published var encoder: Encoder = .softwareH264 { didSet { encoderChanged(); persist() } }
     @Published var audioMode: AudioMode = .aac { didSet { persist() } }
+    @Published var stabilize: Bool = false { didSet { persist(); scheduleAutoPreview() } }
 
     // Effect parameters
     @Published var blurSigma: Double = 5 { didSet { persist(); scheduleAutoPreview() } }
     @Published var blurSteps: Double = 6 { didSet { persist(); scheduleAutoPreview() } }
     @Published var overlayOpacity: Double = 1 { didSet { persist(); scheduleAutoPreview() } }
     @Published var decay: Double = 0.95 { didSet { persist(); scheduleAutoPreview() } }
+    @Published var accumulate: Bool = false { didSet { persist(); scheduleAutoPreview() } }
     @Published var heatmapPalette: HeatmapPalette = .turbo { didSet { persist(); scheduleAutoPreview() } }
     @Published var edgeMode: EdgeMode = .colormix { didSet { persist(); scheduleAutoPreview() } }
     @Published var blendMode: BlendMode = .difference { didSet { persist(); scheduleAutoPreview() } }
@@ -56,6 +58,16 @@ final class ProcessingViewModel: ObservableObject {
     }
     @Published var isPreviewing = false
 
+    // Before/after compare (still-image wipe of the current preview frame).
+    @Published var compareMode = false {
+        didSet {
+            if compareMode { cancelAutoPreview(); scheduleCompare() }
+            else { compareBefore = nil; compareAfter = nil; compareTask?.cancel(); scheduleAutoPreview() }
+        }
+    }
+    @Published var compareBefore: NSImage?
+    @Published var compareAfter: NSImage?
+
     // Effect-gallery thumbnails (one low-res frame per effect for the current input).
     @Published var thumbnails: [EffectMode: NSImage] = [:]
 
@@ -73,6 +85,8 @@ final class ProcessingViewModel: ObservableObject {
     private var debounceTask: Task<Void, Never>?
     private var thumbnailTask: Task<Void, Never>?
     private var thumbnailDebounce: Task<Void, Never>?
+    private var compareTask: Task<Void, Never>?
+    private var compareDebounce: Task<Void, Never>?
     private var lastAutoPreviewURL: URL?
     private let previewWidth = 480
     private let previewSeconds = 3.0
@@ -99,6 +113,7 @@ final class ProcessingViewModel: ObservableObject {
                       blurSteps: blurStepsInt,
                       overlayOpacity: overlayOpacity,
                       decay: decay,
+                      accumulate: accumulate,
                       heatmapPalette: heatmapPalette,
                       edgeMode: edgeMode,
                       blendMode: blendMode)
@@ -118,7 +133,7 @@ final class ProcessingViewModel: ObservableObject {
         guard let input = inputURL, let output = outputURL else {
             return "Select an input and output file to preview the ffmpeg command."
         }
-        let spec = effect.filterSpec(frames: framesCount, options: effectOptions)
+        let spec = effect.filterSpec(frames: framesCount, options: effectOptions).stabilized(stabilize)
         return FFmpegRunner.commandPreview(
             ffmpeg: FFmpegLocator.ffmpegURL,
             input: input,
@@ -265,6 +280,7 @@ final class ProcessingViewModel: ObservableObject {
         cancel()
         cancelAutoPreview()
         thumbnailTask?.cancel()
+        compareTask?.cancel()
         let fm = FileManager.default
         let tmp = fm.temporaryDirectory
         if let items = try? fm.contentsOfDirectory(at: tmp, includingPropertiesForKeys: nil) {
@@ -278,7 +294,9 @@ final class ProcessingViewModel: ObservableObject {
 
     /// Debounced trigger — schedules a low-res preview render after a short idle period.
     func scheduleAutoPreview() {
-        guard !loading, autoPreviewEnabled, inputURL != nil, !isRunning else { return }
+        guard !loading, inputURL != nil, !isRunning else { return }
+        if compareMode { scheduleCompare(); return }   // compare mode owns the canvas
+        guard autoPreviewEnabled else { return }
         debounceTask?.cancel()
         debounceTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 700_000_000)
@@ -294,12 +312,65 @@ final class ProcessingViewModel: ObservableObject {
         isPreviewing = false
     }
 
+    // MARK: - Before/after compare
+
+    private func scheduleCompare() {
+        guard !loading, compareMode, let url = inputURL, !isRunning else { return }
+        compareDebounce?.cancel()
+        compareDebounce = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            if Task.isCancelled { return }
+            await self?.generateCompareStills(url)
+        }
+    }
+
+    private func generateCompareStills(_ input: URL) async {
+        compareTask?.cancel()
+        let t = previewTime
+        let width = 640
+        // "After" uses the effect (no deshake — pointless on a single frame); "before" is the raw frame.
+        let spec = effect.filterSpec(frames: framesCount, options: effectOptions).scaled(width: width)
+        let beforeTmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("motion-cmpB-\(UInt32.random(in: 1...9_999_999)).png")
+        let afterTmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("motion-cmpA-\(UInt32.random(in: 1...9_999_999)).png")
+
+        var beforeArgs = ["-hide_banner", "-loglevel", "error", "-nostdin", "-y"]
+        if t > 0.05 { beforeArgs += ["-ss", ffmpegNumber(t)] }
+        beforeArgs += ["-i", input.path, "-vf", "scale=\(width):-2", "-frames:v", "1", beforeTmp.path]
+
+        var afterArgs = ["-hide_banner", "-loglevel", "error", "-nostdin", "-y"]
+        if t > 0.05 { afterArgs += ["-ss", ffmpegNumber(t)] }
+        afterArgs += ["-i", input.path]
+        if spec.usesFilterComplex {
+            afterArgs += ["-filter_complex", spec.graph, "-map", "[out]"]
+        } else {
+            afterArgs += ["-vf", spec.graph]
+        }
+        afterArgs += ["-frames:v", "1", afterTmp.path]
+
+        compareTask = Task {
+            try? await FFmpegRunner.runRaw(beforeArgs)
+            try? await FFmpegRunner.runRaw(afterArgs)
+            let bData = try? Data(contentsOf: beforeTmp)
+            let aData = try? Data(contentsOf: afterTmp)
+            try? FileManager.default.removeItem(at: beforeTmp)
+            try? FileManager.default.removeItem(at: afterTmp)
+            await MainActor.run { [weak self] in
+                guard let self, self.inputURL == input, self.compareMode else { return }
+                if let bData { self.compareBefore = NSImage(data: bData) }
+                if let aData { self.compareAfter = NSImage(data: aData) }
+            }
+        }
+    }
+
     private func runAutoPreview() async {
         guard let input = inputURL, autoPreviewEnabled, !isRunning else { return }
         previewRunner?.cancel()
         previewTask?.cancel()
 
-        let spec = effect.filterSpec(frames: framesCount, options: effectOptions).scaled(width: previewWidth)
+        let spec = effect.filterSpec(frames: framesCount, options: effectOptions)
+            .scaled(width: previewWidth).stabilized(stabilize)
         let start = previewTime   // preview samples from the scrubber position
         let dur: Double
         if probedDuration > 0 {
@@ -376,6 +447,94 @@ final class ProcessingViewModel: ObservableObject {
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
+    // MARK: - Export (still frame / GIF)
+
+    @Published var isExporting = false
+
+    /// Exports a single processed frame (at the preview scrubber position) as a PNG.
+    func exportFrame() {
+        guard let input = inputURL, !isExporting else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.png]
+        panel.nameFieldStringValue = "\(input.deletingPathExtension().lastPathComponent)-\(effect.fileToken).png"
+        guard panel.runModal() == .OK, let out = panel.url else { return }
+
+        let spec = effect.filterSpec(frames: framesCount, options: effectOptions).stabilized(stabilize)
+        var args = ["-hide_banner", "-loglevel", "error", "-nostdin", "-y"]
+        if previewTime > 0.05 { args += ["-ss", ffmpegNumber(previewTime)] }
+        args += ["-i", input.path]
+        if spec.usesFilterComplex {
+            args += ["-filter_complex", spec.graph, "-map", "[out]"]
+        } else {
+            args += ["-vf", spec.graph]
+        }
+        args += ["-frames:v", "1", out.path]
+        runExport(args, success: "Saved frame → \(out.lastPathComponent)", reveal: out)
+    }
+
+    /// Exports a short animated GIF of the effect (capped at 6s) using a two-pass palette.
+    func exportGIF() {
+        guard let input = inputURL, !isExporting else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.gif]
+        panel.nameFieldStringValue = "\(input.deletingPathExtension().lastPathComponent)-\(effect.fileToken).gif"
+        guard panel.runModal() == .OK, let out = panel.url else { return }
+
+        let spec = effect.filterSpec(frames: framesCount, options: effectOptions).stabilized(stabilize)
+        let start = trimStart
+        let dur = min(6.0, activeDuration ?? (probedDuration > 0 ? probedDuration : 6.0))
+        let tmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("motion-gifsrc-\(UInt32.random(in: 1...9_999_999)).mp4")
+        let mp4Args = FFmpegRunner.arguments(input: input, output: tmp, spec: spec,
+                                             encoder: .softwareH264, quality: .standard, audio: .none,
+                                             trimStart: start, duration: dur)
+        let gifArgs = ["-hide_banner", "-loglevel", "error", "-y", "-i", tmp.path,
+                       "-vf", "fps=15,scale=640:-1:flags=lanczos,split[a][b];[b]palettegen[p];[a][p]paletteuse",
+                       out.path]
+
+        isExporting = true
+        statusText = "Exporting GIF…"
+        Task { [weak self] in
+            do {
+                try await FFmpegRunner.runRaw(mp4Args)
+                try await FFmpegRunner.runRaw(gifArgs)
+                try? FileManager.default.removeItem(at: tmp)
+                await MainActor.run {
+                    self?.isExporting = false
+                    self?.statusText = "Saved GIF → \(out.lastPathComponent)"
+                    NSWorkspace.shared.activateFileViewerSelecting([out])
+                }
+            } catch {
+                try? FileManager.default.removeItem(at: tmp)
+                await MainActor.run { self?.exportFailed(error) }
+            }
+        }
+    }
+
+    private func runExport(_ args: [String], success: String, reveal: URL) {
+        isExporting = true
+        statusText = "Exporting…"
+        Task { [weak self] in
+            do {
+                try await FFmpegRunner.runRaw(args)
+                await MainActor.run {
+                    self?.isExporting = false
+                    self?.statusText = success
+                    NSWorkspace.shared.activateFileViewerSelecting([reveal])
+                }
+            } catch {
+                await MainActor.run { self?.exportFailed(error) }
+            }
+        }
+    }
+
+    private func exportFailed(_ error: Error) {
+        isExporting = false
+        statusText = "Export failed."
+        errorMessage = error.localizedDescription
+        showError = true
+    }
+
     /// Unloads the current input and resets all input-derived state back to the empty drop-state.
     func clearInput() {
         // Stop any in-flight work first.
@@ -383,6 +542,11 @@ final class ProcessingViewModel: ObservableObject {
         cancel()
         thumbnailTask?.cancel()
         thumbnailDebounce?.cancel()
+        compareTask?.cancel()
+        compareDebounce?.cancel()
+        compareMode = false
+        compareBefore = nil
+        compareAfter = nil
 
         if let old = lastAutoPreviewURL {
             try? FileManager.default.removeItem(at: old)
@@ -426,7 +590,7 @@ final class ProcessingViewModel: ObservableObject {
         guard let input = inputURL, !isRunning else { return }
         cancelAutoPreview()   // an explicit render takes over the player
 
-        let spec = effect.filterSpec(frames: framesCount, options: effectOptions)
+        let spec = effect.filterSpec(frames: framesCount, options: effectOptions).stabilized(stabilize)
         let encoder = previewSeconds == nil ? self.encoder : Encoder.softwareH264 // preview: fast-start sw
         let quality = self.quality
         let audio: AudioMode = previewSeconds == nil ? self.audioMode : .none
@@ -578,11 +742,13 @@ final class ProcessingViewModel: ObservableObject {
         static let blurSteps = "blurSteps"
         static let opacity = "overlayOpacity"
         static let decay = "decay"
+        static let accumulate = "accumulate"
         static let heatmapPalette = "heatmapPalette"
         static let edgeMode = "edgeMode"
         static let blendMode = "blendMode"
         static let autoPreview = "autoPreviewEnabled"
         static let audioMode = "audioMode"
+        static let stabilize = "stabilize"
         static let presets = "presets"
         static let outDir = "lastOutputDirectory"
     }
@@ -603,11 +769,13 @@ final class ProcessingViewModel: ObservableObject {
         if d.object(forKey: Key.blurSteps) != nil { blurSteps = d.double(forKey: Key.blurSteps) }
         if d.object(forKey: Key.opacity) != nil { overlayOpacity = d.double(forKey: Key.opacity) }
         if d.object(forKey: Key.decay) != nil { decay = d.double(forKey: Key.decay) }
+        if d.object(forKey: Key.accumulate) != nil { accumulate = d.bool(forKey: Key.accumulate) }
         if let raw = d.string(forKey: Key.heatmapPalette), let p = HeatmapPalette(rawValue: raw) { heatmapPalette = p }
         if let raw = d.string(forKey: Key.edgeMode), let m = EdgeMode(rawValue: raw) { edgeMode = m }
         if let raw = d.string(forKey: Key.blendMode), let m = BlendMode(rawValue: raw) { blendMode = m }
         if d.object(forKey: Key.autoPreview) != nil { autoPreviewEnabled = d.bool(forKey: Key.autoPreview) }
         if let raw = d.string(forKey: Key.audioMode), let a = AudioMode(rawValue: raw) { audioMode = a }
+        if d.object(forKey: Key.stabilize) != nil { stabilize = d.bool(forKey: Key.stabilize) }
         loadPresets()
         loading = false
     }
@@ -623,11 +791,13 @@ final class ProcessingViewModel: ObservableObject {
         d.set(blurSteps, forKey: Key.blurSteps)
         d.set(overlayOpacity, forKey: Key.opacity)
         d.set(decay, forKey: Key.decay)
+        d.set(accumulate, forKey: Key.accumulate)
         d.set(heatmapPalette.rawValue, forKey: Key.heatmapPalette)
         d.set(edgeMode.rawValue, forKey: Key.edgeMode)
         d.set(blendMode.rawValue, forKey: Key.blendMode)
         d.set(autoPreviewEnabled, forKey: Key.autoPreview)
         d.set(audioMode.rawValue, forKey: Key.audioMode)
+        d.set(stabilize, forKey: Key.stabilize)
         if let dir = outputURL?.deletingLastPathComponent() { lastOutputDirectory = dir }
     }
 }

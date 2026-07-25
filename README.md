@@ -122,8 +122,18 @@ The window is a two-pane layout: a **controls sidebar** on the left, an always-v
 - **Audio** — in the Output section: re-encode to AAC, copy the original track, or drop audio.
 - **Batch** — *Batch…* (⌘B, or the action-bar button) opens a queue: add several videos, pick an
   output folder, and render them all with the current settings.
+- **Stabilize input** — an Output toggle that runs ffmpeg's `deshake` on the source before the
+  effect (great for handheld footage, especially with trails).
+- **Before/after compare** — the split-rectangle button on the preview toggles a draggable wipe
+  between the original frame and the processed frame at the scrubber position.
+- **Fit / Fill & drag-out** — toggle how the preview fills the canvas; drag the "Drag out" chip to
+  save the current result to Finder or another app.
+- **Export** — Process ▸ Export Frame (⌘E) saves the current processed frame as PNG; Export GIF
+  (⇧⌘E) saves a short (≤6 s) animated GIF.
+- **Collapsible sections** — each sidebar section folds away (state remembered) so the controls fit
+  smaller windows.
 - **Keyboard / menus** — File ▸ Open (⌘O), Batch (⌘B), Clear Input (⌘⌫); Process ▸ Process Video
-  (⌘R), Quick Preview (⌘P).
+  (⌘R), Quick Preview (⌘P), Export Frame (⌘E), Export GIF (⇧⌘E).
 
 ---
 

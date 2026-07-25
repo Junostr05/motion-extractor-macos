@@ -11,6 +11,16 @@ enum Quality: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Compact label for the segmented control (keeps it from overflowing a narrow sidebar).
+    var shortLabel: String {
+        switch self {
+        case .high:     return "High"
+        case .standard: return "Standard"
+        case .small:    return "Small"
+        case .lossless: return "Lossless"
+        }
+    }
+
     /// libx264 Constant Rate Factor (lower = better quality / larger file).
     var crf: Int {
         switch self {

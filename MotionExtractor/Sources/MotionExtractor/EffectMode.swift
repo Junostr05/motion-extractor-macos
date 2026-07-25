@@ -7,6 +7,9 @@ struct EffectOptions {
     var blurSteps: Int = 6         // Glowing: blur quality/iterations
     var overlayOpacity: Double = 1 // blend effect strength via blend all_opacity
     var decay: Double = 0.95       // Light/Decay trails: lagfun persistence (0…1)
+    /// Light/Decay trails: never fade — trails build up permanently (lagfun decay = 1,
+    /// i.e. a running maximum, so anything that ever lit up stays lit).
+    var accumulate: Bool = false
     var heatmapPalette: HeatmapPalette = .turbo
     var edgeMode: EdgeMode = .colormix
     var blendMode: BlendMode = .difference
@@ -147,6 +150,12 @@ enum EffectMode: String, CaseIterable, Identifiable {
         func scaled(width: Int) -> FilterSpec {
             FilterSpec(graph: "scale=\(width):-2,\(graph)", usesFilterComplex: usesFilterComplex)
         }
+
+        /// A copy with a `deshake` stabilization stage prepended (runs on the raw input, before
+        /// scaling/effect). No-op when `on` is false.
+        func stabilized(_ on: Bool) -> FilterSpec {
+            on ? FilterSpec(graph: "deshake,\(graph)", usesFilterComplex: usesFilterComplex) : self
+        }
     }
 
     /// SF Symbol used as the effect's gallery-tile fallback (before a thumbnail renders).
@@ -207,13 +216,13 @@ enum EffectMode: String, CaseIterable, Identifiable {
 
         case .lightTrails:
             // lagfun keeps bright pixels → long-exposure light streaks. No tmix/blend.
-            let decay = ffmpegNumber(options.decay)
+            let decay = EffectMode.decayValue(options)
             let graph = "format=gbrp,lagfun=decay=\(decay),format=yuv420p"
             return FilterSpec(graph: graph, usesFilterComplex: false)
 
         case .decayTrails:
             let delay = EffectMode.weightsDelay(n)
-            let decay = ffmpegNumber(options.decay)
+            let decay = EffectMode.decayValue(options)
             let graph = "format=gbrp,split[v1][v2];"
                 + "[v2]tmix=frames=\(n):weights=\(delay)[d];"
                 + "[v1][d]blend=all_mode=difference\(opacity)[m];"
@@ -242,6 +251,12 @@ enum EffectMode: String, CaseIterable, Identifiable {
                 + "[v1][d]blend=all_mode=\(options.blendMode.mode)\(opacity),format=yuv420p[out]"
             return FilterSpec(graph: graph, usesFilterComplex: true)
         }
+    }
+
+    /// The `lagfun` decay to use: 1 (never fade — permanent accumulation) when the
+    /// accumulate option is on, otherwise the user's persistence value.
+    private static func decayValue(_ options: EffectOptions) -> String {
+        options.accumulate ? "1" : ffmpegNumber(options.decay)
     }
 
     /// Returns ":all_opacity=<v>" for reduced strength, or "" at full strength (1.0).
