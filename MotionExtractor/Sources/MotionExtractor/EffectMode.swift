@@ -14,6 +14,21 @@ struct EffectOptions {
     var edgeMode: EdgeMode = .colormix
     var blendMode: BlendMode = .difference
 
+    // --- Composition tuners. Defaults are no-ops, so the documented strings stay byte-identical. ---
+    var motionGain: Double = 1      // scale-family: tmix scale = 2×gain; others: post contrast ×gain
+    var noiseFloor: Double = 0      // 0–80 luma: zero out motion below this (difference family)
+    var gamma: Double = 1           // post eq gamma
+    var contrast: Double = 1        // post eq contrast
+    var saturation: Double = 1      // post eq saturation
+    var tintHue: Double = 0         // post hue rotation in degrees (0 = none)
+    var denoise: Double = 0         // 0–12: hqdn3d strength on the source (pre)
+    var edgeLow: Double = 0.078     // Edge: edgedetect low threshold (ffmpeg default)
+    var edgeHigh: Double = 0.196    // Edge: edgedetect high threshold (ffmpeg default)
+    var paletteInvert: Bool = false // Heatmap: invert the intensity→color mapping
+    var deshakeStrength: Double = 16 // Stabilize: deshake rx/ry search range
+    var backgroundMix: Double = 0   // 0–1: ghost the dimmed original behind the motion
+    var outputScale: Double = 1     // output downscale factor (1 = full resolution)
+
     static let `default` = EffectOptions()
 }
 
@@ -152,9 +167,12 @@ enum EffectMode: String, CaseIterable, Identifiable {
         }
 
         /// A copy with a `deshake` stabilization stage prepended (runs on the raw input, before
-        /// scaling/effect). No-op when `on` is false.
-        func stabilized(_ on: Bool) -> FilterSpec {
-            on ? FilterSpec(graph: "deshake,\(graph)", usesFilterComplex: usesFilterComplex) : self
+        /// scaling/effect). No-op when `on` is false. `strength` sets the deshake search range.
+        func stabilized(_ on: Bool, strength: Double = 16) -> FilterSpec {
+            guard on else { return self }
+            // ffmpeg's deshake requires rx/ry to be a multiple of 16 — snap to the nearest (min 16).
+            let s = max(16, Int((strength / 16).rounded()) * 16)
+            return FilterSpec(graph: "deshake=rx=\(s):ry=\(s),\(graph)", usesFilterComplex: usesFilterComplex)
         }
     }
 
@@ -186,71 +204,161 @@ enum EffectMode: String, CaseIterable, Identifiable {
         }
     }
 
+    // MARK: - Effect families (drive gain semantics + which composition tuners apply)
+
+    /// Effects whose motion gain adjusts the `tmix` scale (default 2).
+    var usesScaleGain: Bool { self == .neutralGrey || self == .glowingMotion }
+
+    /// Effects built from a frame difference (support a noise floor + a ghost background).
+    var isDifferenceFamily: Bool {
+        switch self {
+        case .rawBlack, .decayTrails, .motionHeatmap, .customBlend: return true
+        default: return false
+        }
+    }
+
+    var supportsNoiseFloor: Bool { isDifferenceFamily }
+    var supportsPaletteInvert: Bool { self == .motionHeatmap }
+    var supportsEdgeThresholds: Bool { self == .edgeDetect }
+    var supportsBackground: Bool { self == .rawBlack || self == .decayTrails || self == .customBlend }
+
     /// `n` is the `tmix` window size (frames). The compared frames are `n − 1` apart.
-    func filterSpec(frames n: Int, options: EffectOptions = .default) -> FilterSpec {
+    func filterSpec(frames n: Int, options o: EffectOptions = .default) -> FilterSpec {
         let core = EffectMode.weightsCore(n)
-        // Opacity only alters the graph when it differs from full strength, so default
-        // settings keep the documented strings byte-identical.
-        let opacity = EffectMode.blendOpacitySuffix(options.overlayOpacity)
+        let opacity = EffectMode.blendOpacitySuffix(o.overlayOpacity)
+        let pre = EffectMode.compositionPre(o)               // e.g. "hqdn3d=…," (source denoise)
+        let post = EffectMode.compositionPost(self, o)       // e.g. "eq=…,hue=…," (grade/tint)
+        let floor = EffectMode.floorStage(self, o)           // e.g. "lutyuv=…," (noise floor)
+        let scaleVal = ffmpegNumber(2 * o.motionGain)        // scale-family gain
+
+        let bg = o.backgroundMix
         switch self {
         case .rawBlack:
             let delay = EffectMode.weightsDelay(n)
-            let graph = "format=gbrp,split[v1][v2];"
+            if bg > 0.001 {
+                let graph = pre + EffectMode.diffWithBackground(
+                    n: n, delay: delay, motionBlend: "difference", opacity: opacity,
+                    floor: floor, motionExtra: "", post: post, bg: bg)
+                return FilterSpec(graph: graph, usesFilterComplex: true)
+            }
+            let graph = pre + "format=gbrp,split[v1][v2];"
                 + "[v2]tmix=frames=\(n):weights=\(delay)[d];"
-                + "[v1][d]blend=all_mode=difference\(opacity),format=yuv420p[out]"
+                + "[v1][d]blend=all_mode=difference\(opacity),\(floor)\(post)format=yuv420p[out]"
             return FilterSpec(graph: graph, usesFilterComplex: true)
 
         case .neutralGrey:
-            let graph = "format=gbrp,split[v1][v2];"
-                + "[v1]tmix=frames=\(n):weights=\(core):scale=2[ov1];"
-                + "[v2][ov1]blend=all_mode=multiply128\(opacity),format=yuv420p[out]"
+            let graph = pre + "format=gbrp,split[v1][v2];"
+                + "[v1]tmix=frames=\(n):weights=\(core):scale=\(scaleVal)[ov1];"
+                + "[v2][ov1]blend=all_mode=multiply128\(opacity),\(post)format=yuv420p[out]"
             return FilterSpec(graph: graph, usesFilterComplex: true)
 
         case .glowingMotion:
-            let sigma = ffmpegNumber(options.blurSigma)
-            let graph = "format=gbrp,split[v1][v2];"
-                + "[v1]tmix=frames=\(n):weights=\(core):scale=2[ov1];"
-                + "[ov1]gblur=steps=\(options.blurSteps):sigma=\(sigma)[ov2];"
-                + "[v2][ov2]blend=all_mode=addition\(opacity),format=yuv420p[out]"
+            let sigma = ffmpegNumber(o.blurSigma)
+            let graph = pre + "format=gbrp,split[v1][v2];"
+                + "[v1]tmix=frames=\(n):weights=\(core):scale=\(scaleVal)[ov1];"
+                + "[ov1]gblur=steps=\(o.blurSteps):sigma=\(sigma)[ov2];"
+                + "[v2][ov2]blend=all_mode=addition\(opacity),\(post)format=yuv420p[out]"
             return FilterSpec(graph: graph, usesFilterComplex: true)
 
         case .lightTrails:
-            // lagfun keeps bright pixels → long-exposure light streaks. No tmix/blend.
-            let decay = EffectMode.decayValue(options)
-            let graph = "format=gbrp,lagfun=decay=\(decay),format=yuv420p"
+            let decay = EffectMode.decayValue(o)
+            let graph = pre + "format=gbrp,lagfun=decay=\(decay),\(post)format=yuv420p"
             return FilterSpec(graph: graph, usesFilterComplex: false)
 
         case .decayTrails:
             let delay = EffectMode.weightsDelay(n)
-            let decay = EffectMode.decayValue(options)
-            let graph = "format=gbrp,split[v1][v2];"
+            let decay = EffectMode.decayValue(o)
+            if bg > 0.001 {
+                let graph = pre + EffectMode.diffWithBackground(
+                    n: n, delay: delay, motionBlend: "difference", opacity: opacity,
+                    floor: floor, motionExtra: "lagfun=decay=\(decay),", post: post, bg: bg)
+                return FilterSpec(graph: graph, usesFilterComplex: true)
+            }
+            let graph = pre + "format=gbrp,split[v1][v2];"
                 + "[v2]tmix=frames=\(n):weights=\(delay)[d];"
                 + "[v1][d]blend=all_mode=difference\(opacity)[m];"
-                + "[m]lagfun=decay=\(decay),format=yuv420p[out]"
+                + "[m]\(floor)lagfun=decay=\(decay),\(post)format=yuv420p[out]"
             return FilterSpec(graph: graph, usesFilterComplex: true)
 
         case .motionHeatmap:
             let delay = EffectMode.weightsDelay(n)
-            // pseudocolor must read a luma plane to emit color — feeding it `format=gray`
-            // yields a grey result (it can't write chroma into a single-plane gray format),
-            // so convert to yuv420p first and let the Y channel (motion intensity) drive the map.
-            let graph = "format=gbrp,split[v1][v2];"
+            let invert = o.paletteInvert ? "negate," : ""
+            // pseudocolor needs a luma plane to emit color, so convert to yuv420p first; the noise
+            // floor + invert apply to the intensity BEFORE the color map, grading after.
+            let graph = pre + "format=gbrp,split[v1][v2];"
                 + "[v2]tmix=frames=\(n):weights=\(delay)[d];"
                 + "[v1][d]blend=all_mode=difference\(opacity),format=yuv420p,"
-                + "pseudocolor=preset=\(options.heatmapPalette.preset),format=yuv420p[out]"
+                + "\(floor)\(invert)pseudocolor=preset=\(o.heatmapPalette.preset),\(post)format=yuv420p[out]"
             return FilterSpec(graph: graph, usesFilterComplex: true)
 
         case .edgeDetect:
-            let graph = "format=gbrp,edgedetect=mode=\(options.edgeMode.mode),format=yuv420p"
+            let graph = pre + "format=gbrp,edgedetect=mode=\(o.edgeMode.mode)\(EffectMode.edgeThresholds(o)),"
+                + "\(post)format=yuv420p"
             return FilterSpec(graph: graph, usesFilterComplex: false)
 
         case .customBlend:
             let delay = EffectMode.weightsDelay(n)
-            let graph = "format=gbrp,split[v1][v2];"
+            if bg > 0.001 {
+                let graph = pre + EffectMode.diffWithBackground(
+                    n: n, delay: delay, motionBlend: o.blendMode.mode, opacity: opacity,
+                    floor: floor, motionExtra: "", post: post, bg: bg)
+                return FilterSpec(graph: graph, usesFilterComplex: true)
+            }
+            let graph = pre + "format=gbrp,split[v1][v2];"
                 + "[v2]tmix=frames=\(n):weights=\(delay)[d];"
-                + "[v1][d]blend=all_mode=\(options.blendMode.mode)\(opacity),format=yuv420p[out]"
+                + "[v1][d]blend=all_mode=\(o.blendMode.mode)\(opacity),\(floor)\(post)format=yuv420p[out]"
             return FilterSpec(graph: graph, usesFilterComplex: true)
         }
+    }
+
+    /// Builds a difference-family graph that composites the motion over a dimmed ghost of the
+    /// original (background mix). `bg` in 0…1 sets the original's brightness behind the motion.
+    private static func diffWithBackground(n: Int, delay: String, motionBlend: String,
+                                           opacity: String, floor: String, motionExtra: String,
+                                           post: String, bg: Double) -> String {
+        let b = ffmpegNumber(bg)
+        return "format=gbrp,split=3[v1][v2][v3];"
+            + "[v2]tmix=frames=\(n):weights=\(delay)[d];"
+            + "[v1][d]blend=all_mode=\(motionBlend)\(opacity),\(floor)\(motionExtra)format=gbrp[mo];"
+            + "[v3]colorchannelmixer=rr=\(b):gg=\(b):bb=\(b)[bgd];"
+            + "[bgd][mo]blend=all_mode=addition,\(post)format=yuv420p[out]"
+    }
+
+    // MARK: - Composition-stage builders
+
+    /// Source pre-processing (before the effect): denoise. Empty when unused.
+    private static func compositionPre(_ o: EffectOptions) -> String {
+        guard o.denoise > 0.1 else { return "" }
+        let s = ffmpegNumber(o.denoise)
+        let t = ffmpegNumber(o.denoise * 1.5)
+        return "hqdn3d=\(s):\(s):\(t):\(t),"
+    }
+
+    /// Post grading: gamma/contrast/saturation + hue tint. Non-scale-gain effects fold their
+    /// motion gain into the contrast. Empty (no-op) at defaults.
+    private static func compositionPost(_ effect: EffectMode, _ o: EffectOptions) -> String {
+        var parts: [String] = []
+        let contrast = o.contrast * (effect.usesScaleGain ? 1.0 : o.motionGain)
+        if abs(o.gamma - 1) > 0.001 || abs(contrast - 1) > 0.001 || abs(o.saturation - 1) > 0.001 {
+            parts.append("eq=gamma=\(ffmpegNumber(o.gamma)):contrast=\(ffmpegNumber(contrast)):saturation=\(ffmpegNumber(o.saturation))")
+        }
+        if abs(o.tintHue) > 0.5 { parts.append("hue=h=\(ffmpegNumber(o.tintHue))") }
+        if o.outputScale < 0.999, o.outputScale > 0.05 {
+            parts.append("scale=iw*\(ffmpegNumber(o.outputScale)):-2")
+        }
+        return parts.isEmpty ? "" : parts.joined(separator: ",") + ","
+    }
+
+    /// Noise floor: zero out motion whose luma is below the threshold (difference family only).
+    private static func floorStage(_ effect: EffectMode, _ o: EffectOptions) -> String {
+        guard effect.isDifferenceFamily, o.noiseFloor > 0.5 else { return "" }
+        return "lutyuv=y=gte(val\\,\(ffmpegNumber(o.noiseFloor)))*val,"
+    }
+
+    /// Edge thresholds appended only when they differ from ffmpeg's defaults.
+    private static func edgeThresholds(_ o: EffectOptions) -> String {
+        guard abs(o.edgeLow - 0.078) > 0.001 || abs(o.edgeHigh - 0.196) > 0.001 else { return "" }
+        return ":low=\(ffmpegNumber(o.edgeLow)):high=\(ffmpegNumber(o.edgeHigh))"
     }
 
     /// The `lagfun` decay to use: 1 (never fade — permanent accumulation) when the

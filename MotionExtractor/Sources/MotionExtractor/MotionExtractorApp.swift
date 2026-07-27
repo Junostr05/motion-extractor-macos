@@ -12,6 +12,10 @@ struct MotionExtractorApp: App {
         .windowResizability(.contentMinSize)
         .defaultSize(width: 1040, height: 680)
         .commands { AppCommands(model: model) }
+
+        Settings {
+            SettingsView(model: model)
+        }
     }
 }
 
@@ -34,7 +38,7 @@ struct AppCommands: Commands {
             Button("Process Video") { model.process() }
                 .keyboardShortcut("r", modifiers: .command)
                 .disabled(!model.canProcess)
-            Button("Quick Preview") { model.quickPreview() }
+            Button("HQ Quick Preview") { model.quickPreview() }
                 .keyboardShortcut("p", modifiers: .command)
                 .disabled(model.inputURL == nil || model.isRunning)
             Divider()

@@ -10,9 +10,40 @@ struct PreviewCanvasView: View {
     var body: some View {
         VStack(spacing: 8) {
             canvas
+            if model.inputURL != nil {
+                controlBar
+            }
             if model.inputURL != nil && model.probedDuration > 0 {
                 scrubber
             }
+        }
+    }
+
+    /// Interactive controls live BELOW the canvas (not overlaid on the AVPlayerView, which would
+    /// swallow the mouse events).
+    private var controlBar: some View {
+        HStack(spacing: 8) {
+            Button {
+                model.compareMode.toggle()
+            } label: {
+                Label("Compare", systemImage: "rectangle.righthalf.inset.filled")
+            }
+            .buttonStyle(.bordered)
+            .tint(model.compareMode ? .accentColor : nil)
+            .controlSize(.small)
+            .help("Before / after wipe of the current frame")
+
+            if model.resultURL != nil && !model.compareMode {
+                Button {
+                    fill.toggle()
+                } label: {
+                    Label(fill ? "Fit" : "Fill",
+                          systemImage: fill ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                }
+                .buttonStyle(.bordered).controlSize(.small)
+            }
+
+            Spacer()
         }
     }
 
@@ -40,20 +71,9 @@ struct PreviewCanvasView: View {
 
             content
 
-            VStack {
-                HStack(alignment: .top) {
-                    if model.isPreviewing || (model.resultIsPreview && model.resultURL != nil) {
-                        badge
-                    }
-                    Spacer()
-                    controls
-                }
-                Spacer()
-                if let url = model.resultURL, !model.compareMode {
-                    HStack { Spacer(); dragChip(url) }
-                }
+            if model.isPreviewing || (model.resultIsPreview && model.resultURL != nil) {
+                VStack { HStack { badge; Spacer() }; Spacer() }.padding(10)
             }
-            .padding(10)
         }
         .overlay(
             RoundedRectangle(cornerRadius: 8).strokeBorder(Color.secondary.opacity(0.18), lineWidth: 1)
@@ -79,46 +99,6 @@ struct PreviewCanvasView: View {
         } else {
             emptyState
         }
-    }
-
-    private var controls: some View {
-        HStack(spacing: 6) {
-            if model.inputURL != nil {
-                iconToggle(on: model.compareMode, systemImage: "rectangle.righthalf.inset.filled",
-                           help: "Before / after compare") {
-                    model.compareMode.toggle()
-                }
-            }
-            if model.resultURL != nil && !model.compareMode {
-                iconToggle(on: fill, systemImage: fill ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
-                           help: fill ? "Fit" : "Fill") {
-                    fill.toggle()
-                }
-            }
-        }
-    }
-
-    private func iconToggle(on: Bool, systemImage: String, help: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 12, weight: .semibold))
-                .frame(width: 26, height: 22)
-        }
-        .buttonStyle(.plain)
-        .background(on ? Color.accentColor.opacity(0.9) : Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 6))
-        .foregroundStyle(.white)
-        .help(help)
-    }
-
-    private func dragChip(_ url: URL) -> some View {
-        HStack(spacing: 5) {
-            Image(systemName: "square.and.arrow.up")
-            Text("Drag out").font(.caption)
-        }
-        .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(.ultraThinMaterial, in: Capsule())
-        .onDrag { NSItemProvider(object: url as NSURL) }
-        .help("Drag the result to Finder or another app")
     }
 
     private var badge: some View {

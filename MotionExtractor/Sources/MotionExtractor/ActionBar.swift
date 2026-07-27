@@ -40,9 +40,10 @@ struct ActionBar: View {
                 Button {
                     model.quickPreview()
                 } label: {
-                    Label("Quick Preview", systemImage: "eye")
+                    Label("HQ Quick Preview", systemImage: "eye")
                 }
                 .controlSize(.large)
+                .help("Full-resolution 5s preview from the scrubber position")
                 .disabled(model.inputURL == nil || model.isRunning)
 
                 if model.isRunning {

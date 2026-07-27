@@ -27,6 +27,20 @@ final class ProcessingViewModel: ObservableObject {
     @Published var edgeMode: EdgeMode = .colormix { didSet { persist(); scheduleAutoPreview() } }
     @Published var blendMode: BlendMode = .difference { didSet { persist(); scheduleAutoPreview() } }
 
+    // Composition tuners (Advanced)
+    @Published var motionGain: Double = 1 { didSet { persist(); scheduleAutoPreview() } }
+    @Published var noiseFloor: Double = 0 { didSet { persist(); scheduleAutoPreview() } }
+    @Published var gamma: Double = 1 { didSet { persist(); scheduleAutoPreview() } }
+    @Published var contrast: Double = 1 { didSet { persist(); scheduleAutoPreview() } }
+    @Published var saturation: Double = 1 { didSet { persist(); scheduleAutoPreview() } }
+    @Published var tintHue: Double = 0 { didSet { persist(); scheduleAutoPreview() } }
+    @Published var denoise: Double = 0 { didSet { persist(); scheduleAutoPreview() } }
+    @Published var edgeLow: Double = 0.078 { didSet { persist(); scheduleAutoPreview() } }
+    @Published var edgeHigh: Double = 0.196 { didSet { persist(); scheduleAutoPreview() } }
+    @Published var paletteInvert: Bool = false { didSet { persist(); scheduleAutoPreview() } }
+    @Published var deshakeStrength: Double = 16 { didSet { persist(); scheduleAutoPreview() } }
+    @Published var backgroundMix: Double = 0 { didSet { persist(); scheduleAutoPreview() } }
+
     // Trim (seconds). trimEnd == probedDuration means "to end".
     @Published var trimStart: Double = 0 { didSet { scheduleAutoPreview() } }
     @Published var trimEnd: Double = 0
@@ -88,9 +102,14 @@ final class ProcessingViewModel: ObservableObject {
     private var compareTask: Task<Void, Never>?
     private var compareDebounce: Task<Void, Never>?
     private var lastAutoPreviewURL: URL?
-    private let previewWidth = 480
-    private let previewSeconds = 3.0
     private var loading = false
+
+    // App preferences (Settings window ⌘,), read live from UserDefaults.
+    private var previewWidth: Int { let v = UserDefaults.standard.integer(forKey: "pref.previewWidth"); return v > 0 ? v : 480 }
+    private var previewSeconds: Double { let v = UserDefaults.standard.double(forKey: "pref.previewSeconds"); return v > 0 ? v : 3 }
+    private var debounceNanos: UInt64 { let ms = UserDefaults.standard.double(forKey: "pref.debounceMs"); return UInt64((ms > 0 ? ms : 700) * 1_000_000) }
+    var prefOutputScale: Double { let v = UserDefaults.standard.double(forKey: "pref.outputScale"); return v > 0 ? v : 1 }
+    var prefFPS: Double { UserDefaults.standard.double(forKey: "pref.fps") }  // 0 = keep source
 
     init() { loadSettings() }
 
@@ -108,6 +127,13 @@ final class ProcessingViewModel: ObservableObject {
     var supportsFrameShift: Bool { effect.usesFrameShift }
     var supportsDecay: Bool { effect.usesDecay }
 
+    /// Resets all composition tuners to their neutral (no-op) defaults.
+    func resetComposition() {
+        motionGain = 1; noiseFloor = 0; gamma = 1; contrast = 1; saturation = 1
+        tintHue = 0; denoise = 0; edgeLow = 0.078; edgeHigh = 0.196
+        paletteInvert = false; deshakeStrength = 16; backgroundMix = 0
+    }
+
     var effectOptions: EffectOptions {
         EffectOptions(blurSigma: blurSigma,
                       blurSteps: blurStepsInt,
@@ -116,7 +142,19 @@ final class ProcessingViewModel: ObservableObject {
                       accumulate: accumulate,
                       heatmapPalette: heatmapPalette,
                       edgeMode: edgeMode,
-                      blendMode: blendMode)
+                      blendMode: blendMode,
+                      motionGain: motionGain,
+                      noiseFloor: noiseFloor,
+                      gamma: gamma,
+                      contrast: contrast,
+                      saturation: saturation,
+                      tintHue: tintHue,
+                      denoise: denoise,
+                      edgeLow: edgeLow,
+                      edgeHigh: edgeHigh,
+                      paletteInvert: paletteInvert,
+                      deshakeStrength: deshakeStrength,
+                      backgroundMix: backgroundMix)
     }
 
     /// Duration to encode, or nil when the full clip is selected.
@@ -133,7 +171,7 @@ final class ProcessingViewModel: ObservableObject {
         guard let input = inputURL, let output = outputURL else {
             return "Select an input and output file to preview the ffmpeg command."
         }
-        let spec = effect.filterSpec(frames: framesCount, options: effectOptions).stabilized(stabilize)
+        let spec = effect.filterSpec(frames: framesCount, options: effectOptions).stabilized(stabilize, strength: deshakeStrength)
         return FFmpegRunner.commandPreview(
             ffmpeg: FFmpegLocator.ffmpegURL,
             input: input,
@@ -211,8 +249,9 @@ final class ProcessingViewModel: ObservableObject {
     private func generateThumbnails(for input: URL) {
         thumbnailTask?.cancel()
         let time = previewTime
+        let fps = probedFps
         thumbnailTask = Task {
-            await ThumbnailGenerator.generate(input: input, at: time, width: 160) { [weak self] effect, data in
+            await ThumbnailGenerator.generate(input: input, at: time, fps: fps, width: 160) { [weak self] effect, data in
                 Task { @MainActor in
                     guard let self, self.inputURL == input else { return }
                     if let image = NSImage(data: data) { self.thumbnails[effect] = image }
@@ -235,7 +274,10 @@ final class ProcessingViewModel: ObservableObject {
                             decay: decay,
                             heatmapPalette: heatmapPalette.rawValue,
                             edgeMode: edgeMode.rawValue,
-                            blendMode: blendMode.rawValue)
+                            blendMode: blendMode.rawValue,
+                            motionGain: motionGain, noiseFloor: noiseFloor, gamma: gamma,
+                            contrast: contrast, saturation: saturation, tintHue: tintHue,
+                            denoise: denoise, paletteInvert: paletteInvert)
         // Replace an existing preset with the same name, else append.
         if let idx = presets.firstIndex(where: { $0.name == trimmed }) {
             presets[idx] = preset
@@ -255,6 +297,14 @@ final class ProcessingViewModel: ObservableObject {
         if let p = HeatmapPalette(rawValue: preset.heatmapPalette) { heatmapPalette = p }
         if let m = EdgeMode(rawValue: preset.edgeMode) { edgeMode = m }
         if let m = BlendMode(rawValue: preset.blendMode) { blendMode = m }
+        if let v = preset.motionGain { motionGain = v }
+        if let v = preset.noiseFloor { noiseFloor = v }
+        if let v = preset.gamma { gamma = v }
+        if let v = preset.contrast { contrast = v }
+        if let v = preset.saturation { saturation = v }
+        if let v = preset.tintHue { tintHue = v }
+        if let v = preset.denoise { denoise = v }
+        if let v = preset.paletteInvert { paletteInvert = v }
     }
 
     func deletePreset(_ preset: Preset) {
@@ -298,8 +348,9 @@ final class ProcessingViewModel: ObservableObject {
         if compareMode { scheduleCompare(); return }   // compare mode owns the canvas
         guard autoPreviewEnabled else { return }
         debounceTask?.cancel()
+        let delay = debounceNanos
         debounceTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 700_000_000)
+            try? await Task.sleep(nanoseconds: delay)
             if Task.isCancelled { return }
             await self?.runAutoPreview()
         }
@@ -339,15 +390,9 @@ final class ProcessingViewModel: ObservableObject {
         if t > 0.05 { beforeArgs += ["-ss", ffmpegNumber(t)] }
         beforeArgs += ["-i", input.path, "-vf", "scale=\(width):-2", "-frames:v", "1", beforeTmp.path]
 
-        var afterArgs = ["-hide_banner", "-loglevel", "error", "-nostdin", "-y"]
-        if t > 0.05 { afterArgs += ["-ss", ffmpegNumber(t)] }
-        afterArgs += ["-i", input.path]
-        if spec.usesFilterComplex {
-            afterArgs += ["-filter_complex", spec.graph, "-map", "[out]"]
-        } else {
-            afterArgs += ["-vf", spec.graph]
-        }
-        afterArgs += ["-frames:v", "1", afterTmp.path]
+        // Warm up temporal effects with a run-up of frames so the frame isn't blank/black.
+        let afterArgs = FFmpegRunner.stillArgs(input: input, output: afterTmp, spec: spec,
+                                               time: t, fps: probedFps, framesLead: framesCount)
 
         compareTask = Task {
             try? await FFmpegRunner.runRaw(beforeArgs)
@@ -370,7 +415,7 @@ final class ProcessingViewModel: ObservableObject {
         previewTask?.cancel()
 
         let spec = effect.filterSpec(frames: framesCount, options: effectOptions)
-            .scaled(width: previewWidth).stabilized(stabilize)
+            .scaled(width: previewWidth).stabilized(stabilize, strength: deshakeStrength)
         let start = previewTime   // preview samples from the scrubber position
         let dur: Double
         if probedDuration > 0 {
@@ -459,16 +504,9 @@ final class ProcessingViewModel: ObservableObject {
         panel.nameFieldStringValue = "\(input.deletingPathExtension().lastPathComponent)-\(effect.fileToken).png"
         guard panel.runModal() == .OK, let out = panel.url else { return }
 
-        let spec = effect.filterSpec(frames: framesCount, options: effectOptions).stabilized(stabilize)
-        var args = ["-hide_banner", "-loglevel", "error", "-nostdin", "-y"]
-        if previewTime > 0.05 { args += ["-ss", ffmpegNumber(previewTime)] }
-        args += ["-i", input.path]
-        if spec.usesFilterComplex {
-            args += ["-filter_complex", spec.graph, "-map", "[out]"]
-        } else {
-            args += ["-vf", spec.graph]
-        }
-        args += ["-frames:v", "1", out.path]
+        let spec = effect.filterSpec(frames: framesCount, options: effectOptions).stabilized(stabilize, strength: deshakeStrength)
+        let args = FFmpegRunner.stillArgs(input: input, output: out, spec: spec,
+                                          time: previewTime, fps: probedFps, framesLead: framesCount)
         runExport(args, success: "Saved frame → \(out.lastPathComponent)", reveal: out)
     }
 
@@ -480,7 +518,7 @@ final class ProcessingViewModel: ObservableObject {
         panel.nameFieldStringValue = "\(input.deletingPathExtension().lastPathComponent)-\(effect.fileToken).gif"
         guard panel.runModal() == .OK, let out = panel.url else { return }
 
-        let spec = effect.filterSpec(frames: framesCount, options: effectOptions).stabilized(stabilize)
+        let spec = effect.filterSpec(frames: framesCount, options: effectOptions).stabilized(stabilize, strength: deshakeStrength)
         let start = trimStart
         let dur = min(6.0, activeDuration ?? (probedDuration > 0 ? probedDuration : 6.0))
         let tmp = FileManager.default.temporaryDirectory
@@ -590,18 +628,22 @@ final class ProcessingViewModel: ObservableObject {
         guard let input = inputURL, !isRunning else { return }
         cancelAutoPreview()   // an explicit render takes over the player
 
-        let spec = effect.filterSpec(frames: framesCount, options: effectOptions).stabilized(stabilize)
+        let isPreview = previewSeconds != nil
+        // Full renders apply the output-scale & fps prefs; quick previews stay source-rate/full-res.
+        var opts = effectOptions
+        if !isPreview { opts.outputScale = prefOutputScale }
+        let spec = effect.filterSpec(frames: framesCount, options: opts).stabilized(stabilize, strength: deshakeStrength)
         let encoder = previewSeconds == nil ? self.encoder : Encoder.softwareH264 // preview: fast-start sw
         let quality = self.quality
         let audio: AudioMode = previewSeconds == nil ? self.audioMode : .none
-        let isPreview = previewSeconds != nil
+        let fps: Double? = (!isPreview && prefFPS > 0) ? prefFPS : nil
 
-        // Duration & start for this job.
-        let start = trimStart
+        // Duration & start for this job. A preview starts at the scrubber position (like the live
+        // preview); a full render uses the trim start.
+        let start = isPreview ? previewTime : trimStart
         let duration: Double?
         if let secs = previewSeconds {
-            let remaining = probedDuration > 0 ? max(0, (activeDuration ?? (probedDuration - start))) : secs
-            duration = probedDuration > 0 ? min(secs, remaining) : secs
+            duration = probedDuration > 0 ? max(0.2, min(secs, probedDuration - start)) : secs
         } else {
             duration = activeDuration
         }
@@ -650,6 +692,7 @@ final class ProcessingViewModel: ObservableObject {
                     audio: audio,
                     trimStart: start,
                     duration: duration,
+                    fps: fps,
                     totalFrames: totalFrames,
                     onProgress: { p in
                         Task { @MainActor [weak self] in
@@ -707,7 +750,7 @@ final class ProcessingViewModel: ObservableObject {
         runTask = nil
         if isPreview {
             isPreviewRun = false
-            statusText = "Preview ready (first 5s) — playing above."
+            statusText = "HQ preview ready (\(Int(previewTime.rounded()))s, full-res) — playing above."
         } else {
             finished = true
             statusText = "Done — saved to \(output.lastPathComponent)"
@@ -749,6 +792,18 @@ final class ProcessingViewModel: ObservableObject {
         static let autoPreview = "autoPreviewEnabled"
         static let audioMode = "audioMode"
         static let stabilize = "stabilize"
+        static let motionGain = "motionGain"
+        static let noiseFloor = "noiseFloor"
+        static let gamma = "gamma"
+        static let contrast = "contrast"
+        static let saturation = "saturation"
+        static let tintHue = "tintHue"
+        static let denoise = "denoise"
+        static let edgeLow = "edgeLow"
+        static let edgeHigh = "edgeHigh"
+        static let paletteInvert = "paletteInvert"
+        static let deshakeStrength = "deshakeStrength"
+        static let backgroundMix = "backgroundMix"
         static let presets = "presets"
         static let outDir = "lastOutputDirectory"
     }
@@ -776,6 +831,18 @@ final class ProcessingViewModel: ObservableObject {
         if d.object(forKey: Key.autoPreview) != nil { autoPreviewEnabled = d.bool(forKey: Key.autoPreview) }
         if let raw = d.string(forKey: Key.audioMode), let a = AudioMode(rawValue: raw) { audioMode = a }
         if d.object(forKey: Key.stabilize) != nil { stabilize = d.bool(forKey: Key.stabilize) }
+        if d.object(forKey: Key.motionGain) != nil { motionGain = d.double(forKey: Key.motionGain) }
+        if d.object(forKey: Key.noiseFloor) != nil { noiseFloor = d.double(forKey: Key.noiseFloor) }
+        if d.object(forKey: Key.gamma) != nil { gamma = d.double(forKey: Key.gamma) }
+        if d.object(forKey: Key.contrast) != nil { contrast = d.double(forKey: Key.contrast) }
+        if d.object(forKey: Key.saturation) != nil { saturation = d.double(forKey: Key.saturation) }
+        if d.object(forKey: Key.tintHue) != nil { tintHue = d.double(forKey: Key.tintHue) }
+        if d.object(forKey: Key.denoise) != nil { denoise = d.double(forKey: Key.denoise) }
+        if d.object(forKey: Key.edgeLow) != nil { edgeLow = d.double(forKey: Key.edgeLow) }
+        if d.object(forKey: Key.edgeHigh) != nil { edgeHigh = d.double(forKey: Key.edgeHigh) }
+        if d.object(forKey: Key.paletteInvert) != nil { paletteInvert = d.bool(forKey: Key.paletteInvert) }
+        if d.object(forKey: Key.deshakeStrength) != nil { deshakeStrength = d.double(forKey: Key.deshakeStrength) }
+        if d.object(forKey: Key.backgroundMix) != nil { backgroundMix = d.double(forKey: Key.backgroundMix) }
         loadPresets()
         loading = false
     }
@@ -798,6 +865,18 @@ final class ProcessingViewModel: ObservableObject {
         d.set(autoPreviewEnabled, forKey: Key.autoPreview)
         d.set(audioMode.rawValue, forKey: Key.audioMode)
         d.set(stabilize, forKey: Key.stabilize)
+        d.set(motionGain, forKey: Key.motionGain)
+        d.set(noiseFloor, forKey: Key.noiseFloor)
+        d.set(gamma, forKey: Key.gamma)
+        d.set(contrast, forKey: Key.contrast)
+        d.set(saturation, forKey: Key.saturation)
+        d.set(tintHue, forKey: Key.tintHue)
+        d.set(denoise, forKey: Key.denoise)
+        d.set(edgeLow, forKey: Key.edgeLow)
+        d.set(edgeHigh, forKey: Key.edgeHigh)
+        d.set(paletteInvert, forKey: Key.paletteInvert)
+        d.set(deshakeStrength, forKey: Key.deshakeStrength)
+        d.set(backgroundMix, forKey: Key.backgroundMix)
         if let dir = outputURL?.deletingLastPathComponent() { lastOutputDirectory = dir }
     }
 }

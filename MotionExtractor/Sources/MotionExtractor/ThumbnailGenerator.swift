@@ -9,6 +9,7 @@ enum ThumbnailGenerator {
     /// Generates thumbnails for every effect concurrently, invoking `onEach` as each completes.
     static func generate(input: URL,
                          at time: Double,
+                         fps: Double,
                          width: Int,
                          onEach: @escaping @Sendable (EffectMode, Data) -> Void) async {
         guard let ffmpeg = FFmpegLocator.ffmpegURL else { return }
@@ -20,6 +21,7 @@ enum ThumbnailGenerator {
                                                   input: input,
                                                   effect: effect,
                                                   at: time,
+                                                  fps: fps,
                                                   width: width) {
                         onEach(effect, data)
                     }
@@ -32,20 +34,16 @@ enum ThumbnailGenerator {
                                   input: URL,
                                   effect: EffectMode,
                                   at time: Double,
+                                  fps: Double,
                                   width: Int) async -> Data? {
-        let spec = effect.filterSpec(frames: 3, options: .default).scaled(width: width)
+        let frames = 3
+        let spec = effect.filterSpec(frames: frames, options: .default).scaled(width: width)
         let tmp = FileManager.default.temporaryDirectory
             .appendingPathComponent("motion-thumb-\(effect.fileToken)-\(UInt32.random(in: 1...9_999_999)).png")
 
-        var args = ["-hide_banner", "-loglevel", "error", "-nostdin", "-y"]
-        if time > 0.05 { args += ["-ss", ffmpegNumber(time)] }
-        args += ["-i", input.path]
-        if spec.usesFilterComplex {
-            args += ["-filter_complex", spec.graph, "-map", "[out]"]
-        } else {
-            args += ["-vf", spec.graph]
-        }
-        args += ["-frames:v", "1", tmp.path]
+        // Warm up temporal effects (tmix/lagfun) so the thumbnail isn't blank.
+        let args = FFmpegRunner.stillArgs(input: input, output: tmp, spec: spec,
+                                          time: time, fps: fps, framesLead: frames)
 
         let ok = await runProcess(ffmpeg, args: args)
         defer { try? FileManager.default.removeItem(at: tmp) }

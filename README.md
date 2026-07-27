@@ -132,8 +132,13 @@ The window is a two-pane layout: a **controls sidebar** on the left, an always-v
   (⇧⌘E) saves a short (≤6 s) animated GIF.
 - **Collapsible sections** — each sidebar section folds away (state remembered) so the controls fit
   smaller windows.
+- **Advanced tuners** (sidebar ▸ Advanced) — fine composition control: motion gain, noise floor,
+  gamma/contrast/saturation, tint, source denoise, edge thresholds, palette invert, background
+  ghost, deshake strength. Every control defaults to a no-op.
+- **Settings window (⌘, or the gear icon)** — Preview quality/length/delay, Encoding output
+  resolution + frame rate, composition reset, and reset-all.
 - **Keyboard / menus** — File ▸ Open (⌘O), Batch (⌘B), Clear Input (⌘⌫); Process ▸ Process Video
-  (⌘R), Quick Preview (⌘P), Export Frame (⌘E), Export GIF (⇧⌘E).
+  (⌘R), HQ Quick Preview (⌘P), Export Frame (⌘E), Export GIF (⇧⌘E).
 
 ---
 

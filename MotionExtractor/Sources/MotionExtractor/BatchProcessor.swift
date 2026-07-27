@@ -37,11 +37,14 @@ final class BatchProcessor: ObservableObject {
         guard canStart, let dir = outputDir else { return }
 
         // Snapshot the current settings at start.
-        let spec = model.effect.filterSpec(frames: model.framesCount, options: model.effectOptions)
-            .stabilized(model.stabilize)
+        var opts = model.effectOptions
+        opts.outputScale = model.prefOutputScale
+        let spec = model.effect.filterSpec(frames: model.framesCount, options: opts)
+            .stabilized(model.stabilize, strength: model.deshakeStrength)
         let encoder = model.encoder
         let quality = model.quality
         let audio = model.audioMode
+        let fps: Double? = model.prefFPS > 0 ? model.prefFPS : nil
         let token = model.effect.fileToken
         let ext = model.encoder.fileExtension
 
@@ -64,7 +67,7 @@ final class BatchProcessor: ObservableObject {
                 do {
                     try await runner.run(input: input, output: out, spec: spec,
                                          encoder: encoder, quality: quality, audio: audio,
-                                         totalFrames: nil, onProgress: { _ in })
+                                         fps: fps, totalFrames: nil, onProgress: { _ in })
                     self.items[idx].status = .done
                 } catch {
                     self.items[idx].status = .failed

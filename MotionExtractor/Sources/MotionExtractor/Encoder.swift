@@ -27,6 +27,16 @@ enum Encoder: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Menu label: the name plus a short tag on what sets it apart.
+    var menuLabel: String {
+        switch self {
+        case .softwareH264: return "H.264 (Software) · compatible"
+        case .hardwareH264: return "H.264 (Hardware) · very fast"
+        case .hardwareHEVC: return "HEVC (Hardware) · smaller files"
+        case .proRes:       return "ProRes 422 · for editing"
+        }
+    }
+
     var summary: String {
         switch self {
         case .softwareH264:

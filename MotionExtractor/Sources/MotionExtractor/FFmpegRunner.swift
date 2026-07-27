@@ -63,7 +63,8 @@ final class FFmpegRunner: @unchecked Sendable {
                           quality: Quality,
                           audio: AudioMode = .aac,
                           trimStart: Double = 0,
-                          duration: Double? = nil) -> [String] {
+                          duration: Double? = nil,
+                          fps: Double? = nil) -> [String] {
         var args = ["-hide_banner", "-nostdin", "-y"]
 
         // Fast input seek (before -i). Place duration after input.
@@ -88,6 +89,7 @@ final class FFmpegRunner: @unchecked Sendable {
         case .copy: args += ["-c:a", "copy"]
         case .none: args += ["-an"]
         }
+        if let fps, fps > 0 { args += ["-r", ffmpegNumber(fps)] }
         args += ["-progress", "pipe:1", "-nostats", output.path]
         return args
     }
@@ -132,6 +134,7 @@ final class FFmpegRunner: @unchecked Sendable {
              audio: AudioMode = .aac,
              trimStart: Double = 0,
              duration: Double? = nil,
+             fps: Double? = nil,
              totalFrames: Int?,
              onProgress: @escaping @Sendable (Progress) -> Void) async throws {
 
@@ -142,7 +145,7 @@ final class FFmpegRunner: @unchecked Sendable {
         process.arguments = FFmpegRunner.arguments(input: input, output: output,
                                                    spec: spec, encoder: encoder,
                                                    quality: quality, audio: audio,
-                                                   trimStart: trimStart, duration: duration)
+                                                   trimStart: trimStart, duration: duration, fps: fps)
 
         let stdoutPipe = Pipe()
         let stderrPipe = Pipe()
@@ -196,6 +199,34 @@ final class FFmpegRunner: @unchecked Sendable {
         if status != 0 {
             throw RunError.ffmpegFailed(code: status, stderrTail: stderrTail.value())
         }
+    }
+
+    /// Builds args that render ONE fully warmed-up frame at `time`. Temporal effects (tmix/lagfun)
+    /// need a run-up of frames before the target or the first output is blank/black, so we seek a
+    /// little before `time`, process through with `-t`, and use `-update 1` so only the last frame
+    /// (the one at `time`) survives. `framesLead` should be at least the effect's tmix window.
+    static func stillArgs(input: URL,
+                          output: URL,
+                          spec: EffectMode.FilterSpec,
+                          time: Double,
+                          fps: Double,
+                          framesLead: Int) -> [String] {
+        let frameDur = fps > 0 ? 1.0 / fps : 1.0 / 30.0
+        let lead = Double(max(framesLead, 1) + 2) * frameDur
+        let start = max(0, time - lead)
+        let dur = (time - start) + frameDur   // end just past `time` so its frame is written last
+
+        var args = ["-hide_banner", "-loglevel", "error", "-nostdin", "-y"]
+        if start > 0.02 { args += ["-ss", ffmpegNumber(start)] }
+        args += ["-i", input.path]
+        args += ["-t", ffmpegNumber(max(dur, frameDur))]
+        if spec.usesFilterComplex {
+            args += ["-filter_complex", spec.graph, "-map", "[out]"]
+        } else {
+            args += ["-vf", spec.graph]
+        }
+        args += ["-update", "1", output.path]
+        return args
     }
 
     /// Runs ffmpeg with a caller-supplied argument list to completion (used for one-shot exports

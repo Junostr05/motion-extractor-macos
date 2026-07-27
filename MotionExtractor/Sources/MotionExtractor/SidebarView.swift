@@ -13,10 +13,19 @@ struct SidebarView: View {
     @AppStorage("sec.frame")  private var secFrame = true
     @AppStorage("sec.output") private var secOutput = true
     @AppStorage("sec.trim")   private var secTrim = true
+    @AppStorage("sec.adv")    private var secAdvanced = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Spacer()
+                    SettingsLink {
+                        Image(systemName: "gearshape")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Settings (⌘,)")
+                }
                 files
                 section("Effect", $secEffect) {
                     presetMenu
@@ -30,14 +39,15 @@ struct SidebarView: View {
                 if model.supportsFrameShift {
                     section("Frame shift", $secFrame) { frameShiftControl }
                 }
+                Toggle(isOn: $model.stabilize) { Text("Stabilize input (deshake)").font(.callout) }
+                    .toggleStyle(.switch).controlSize(.small).disabled(model.isRunning)
+                    .help("Run ffmpeg's deshake on the source before applying the effect")
+                section("Advanced", $secAdvanced) { advancedControls }
                 section("Output", $secOutput) {
                     encoderPicker
                     qualityPicker
                     menuPicker("Audio", selection: $model.audioMode,
                                options: AudioMode.allCases) { $0.label }
-                    Toggle(isOn: $model.stabilize) { Text("Stabilize input (deshake)").font(.callout) }
-                        .toggleStyle(.switch).controlSize(.small).disabled(model.isRunning)
-                        .help("Run ffmpeg's deshake on the source before applying the effect")
                 }
                 if model.hasTrim {
                     section("Trim", $secTrim) { trimControl }
@@ -225,6 +235,52 @@ struct SidebarView: View {
         }
     }
 
+    // MARK: - Advanced composition tuners
+
+    private var advancedControls: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            labeledSlider("Motion gain", value: $model.motionGain, range: 0.25...4,
+                          display: String(format: "%.2f×", model.motionGain))
+            if model.effect.supportsNoiseFloor {
+                labeledSlider("Noise floor", value: $model.noiseFloor, range: 0...80,
+                              display: String(format: "%.0f", model.noiseFloor))
+            }
+            if model.effect.supportsBackground {
+                labeledSlider("Background ghost", value: $model.backgroundMix, range: 0...1,
+                              display: model.backgroundMix < 0.005 ? "off" : String(format: "%.0f%%", model.backgroundMix * 100))
+            }
+            labeledSlider("Gamma", value: $model.gamma, range: 0.3...2.5,
+                          display: String(format: "%.2f", model.gamma))
+            labeledSlider("Contrast", value: $model.contrast, range: 0.3...2.5,
+                          display: String(format: "%.2f", model.contrast))
+            labeledSlider("Saturation", value: $model.saturation, range: 0...3,
+                          display: String(format: "%.2f", model.saturation))
+            labeledSlider("Tint (hue)", value: $model.tintHue, range: -180...180,
+                          display: String(format: "%.0f°", model.tintHue))
+            labeledSlider("Source denoise", value: $model.denoise, range: 0...12,
+                          display: model.denoise < 0.1 ? "off" : String(format: "%.0f", model.denoise))
+            if model.effect.supportsEdgeThresholds {
+                labeledSlider("Edge low", value: $model.edgeLow, range: 0...0.6,
+                              display: String(format: "%.3f", model.edgeLow))
+                labeledSlider("Edge high", value: $model.edgeHigh, range: 0...1,
+                              display: String(format: "%.3f", model.edgeHigh))
+            }
+            if model.effect.supportsPaletteInvert {
+                Toggle(isOn: $model.paletteInvert) { Text("Invert palette").font(.callout) }
+                    .toggleStyle(.switch).controlSize(.small).disabled(model.isRunning)
+            }
+            if model.stabilize {
+                labeledSlider("Deshake strength", value: $model.deshakeStrength, range: 16...64, step: 16,
+                              display: String(format: "%.0f", model.deshakeStrength))
+            }
+            HStack {
+                Spacer()
+                Button("Reset advanced") { model.resetComposition() }
+                    .controlSize(.small).disabled(model.isRunning)
+            }
+        }
+    }
+
     // MARK: - Frame shift
 
     private var frameShiftControl: some View {
@@ -245,7 +301,7 @@ struct SidebarView: View {
     private var encoderPicker: some View {
         VStack(alignment: .leading, spacing: 4) {
             menuPicker("Encoder", selection: $model.encoder,
-                       options: Encoder.allCases) { $0.rawValue }
+                       options: Encoder.allCases) { $0.menuLabel }
             Text(model.encoder.summary).font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

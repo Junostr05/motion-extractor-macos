@@ -14,4 +14,14 @@ struct Preset: Codable, Identifiable, Hashable {
     var heatmapPalette: String
     var edgeMode: String
     var blendMode: String
+
+    // Composition tuners (optional so presets saved before v1.3 still decode).
+    var motionGain: Double? = nil
+    var noiseFloor: Double? = nil
+    var gamma: Double? = nil
+    var contrast: Double? = nil
+    var saturation: Double? = nil
+    var tintHue: Double? = nil
+    var denoise: Double? = nil
+    var paletteInvert: Bool? = nil
 }
