@@ -22,11 +22,15 @@ Grab `MotionExtractor.dmg` from the
 [Releases page](https://github.com/Junostr/JS-Motion-Extractor-inspired-by-Posy-/releases).
 
 1. Open the DMG and drag **Motion Extractor** to your **Applications** folder.
-2. It's ad-hoc signed (not notarized), so the first launch is blocked by Gatekeeper. Clear the
-   quarantine flag once, in Terminal, then open it normally:
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/MotionExtractor.app
-   ```
+2. The app is ad-hoc signed (not notarized), so the **first** launch is blocked by Gatekeeper. You
+   only need to allow it **once** — after that it opens normally forever. Either way works:
+   - **Easiest (no Terminal):** double-click the app; when macOS blocks it, open **System Settings
+     → Privacy & Security**, scroll down to the "Motion Extractor was blocked…" message, click
+     **Open Anyway**, and confirm with Touch ID or your password.
+   - **Or in Terminal**, clear the quarantine flag:
+     ```bash
+     xattr -dr com.apple.quarantine /Applications/MotionExtractor.app
+     ```
 
 > **You do NOT need to install FFmpeg, Homebrew, or any developer tools to run the app** — a
 > self-contained ffmpeg is bundled inside it. Everything under "Build from source" below is only
