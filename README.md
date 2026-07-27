@@ -10,32 +10,46 @@ RAM badly; FFmpeg streams frames and performs temporal mixing (`tmix` / `tblend`
 memory. The app is a thin native GUI that builds the correct `filter_complex` string and runs
 `ffmpeg`, streaming progress back to the UI.
 
-- Native **arm64** (Apple Silicon, M1/M2/M3/M4), macOS **15 (Sequoia)**.
-- Builds into a **standalone `.app`** with a **self-contained ffmpeg/ffprobe** bundled inside —
-  no Homebrew required on the target machine.
-- No Xcode project required — builds with the Swift toolchain + a shell script.
+- Native **Apple Silicon** (arm64), macOS **15 (Sequoia)** or newer.
+- Ships as a **standalone `.app`** with **ffmpeg/ffprobe bundled inside** — nothing to install to run it.
+- Builds from source with the Swift toolchain + a shell script (no Xcode project file).
 
 ---
 
-## 1. Prerequisites (build machine)
+## Install (download — recommended)
 
-You need the Swift toolchain and (for the default bundling strategy) a local FFmpeg to copy from.
+Grab `MotionExtractor.dmg` from the
+[Releases page](https://github.com/Junostr/JS-Motion-Extractor-inspired-by-Posy-/releases).
 
-```bash
-# Swift / command-line developer tools (skip if `swift --version` already works)
-xcode-select --install
+1. Open the DMG and drag **Motion Extractor** to your **Applications** folder.
+2. It's ad-hoc signed (not notarized), so the first launch is blocked by Gatekeeper. Clear the
+   quarantine flag once, in Terminal, then open it normally:
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/MotionExtractor.app
+   ```
 
-# FFmpeg — used as the source for the bundled, relocated binary
-brew install ffmpeg
-```
+> **You do NOT need to install FFmpeg, Homebrew, or any developer tools to run the app** — a
+> self-contained ffmpeg is bundled inside it. Everything under "Build from source" below is only
+> for compiling it yourself.
 
-> The build copies your Homebrew **arm64** `ffmpeg`/`ffprobe` into the app and rewrites their
-> dynamic-library references so the result is fully self-contained (it no longer needs Homebrew).
-> The **target** machine that runs the finished `.app` does **not** need FFmpeg or Homebrew.
+**Requirements:** an **Apple Silicon** Mac, **macOS 15 or newer**. (Intel Macs are not supported.)
 
 ---
 
-## 2. Build the app
+## Build from source
+
+Only needed if you want to compile it yourself, not to run a downloaded release.
+
+### Prerequisites
+
+- **Xcode** (the full app, from the App Store). Recent macOS Command Line Tools on their own are
+  missing the SwiftUI macro plugin the app needs, so `build.sh` automatically uses Xcode's
+  toolchain when it finds it.
+- **A local FFmpeg** — `brew install ffmpeg`. `build.sh` copies it into the app and rewrites its
+  library references so the finished app is self-contained (it no longer needs Homebrew or the
+  system ffmpeg).
+
+### Build
 
 ```bash
 cd MotionExtractor
@@ -44,14 +58,18 @@ cd MotionExtractor
 
 This will:
 
-1. `swift build -c release` — compile the native arm64 binary.
-2. Assemble `build/MotionExtractor.app` with a proper `Info.plist`.
-3. Copy `ffmpeg` + `ffprobe` into `Contents/Resources`, recursively relocating their
-   `/opt/homebrew` dylibs into `Contents/Resources/lib` (→ standalone bundle).
-4. Ad-hoc code-sign everything inside-out (required: Apple Silicon SIGKILLs arm64 binaries
-   with an invalid signature).
+1. Compile the native arm64 binary (via Xcode's Swift toolchain).
+2. Assemble `build/MotionExtractor.app` with `Info.plist` + app icon.
+3. Copy `ffmpeg` + `ffprobe` into `Contents/Resources`, relocating their `/opt/homebrew` dylibs
+   into `Contents/Resources/lib` (→ standalone bundle).
+4. Ad-hoc code-sign everything inside-out (Apple Silicon SIGKILLs arm64 binaries with an invalid
+   signature).
 
-When it finishes you'll have **`MotionExtractor/build/MotionExtractor.app`**.
+Then run your build:
+
+```bash
+open build/MotionExtractor.app
+```
 
 ### FFmpeg bundling strategies (optional)
 
@@ -74,23 +92,7 @@ FFMPEG_SOURCE=vendor ./build.sh
 
 ---
 
-## 3. Run
-
-```bash
-open "build/MotionExtractor.app"
-```
-
-(or double-click it in Finder). Because it's ad-hoc signed (not notarized), the first launch
-on **another** Mac may show a Gatekeeper warning. Either right-click → **Open**, or clear the
-quarantine attribute:
-
-```bash
-xattr -dr com.apple.quarantine "build/MotionExtractor.app"
-```
-
----
-
-## 4. Using the app
+## Using the app
 
 The window is a two-pane layout: a **controls sidebar** on the left, an always-visible
 **preview canvas** on the right, and a persistent **action bar** along the bottom.
@@ -108,8 +110,8 @@ The window is a two-pane layout: a **controls sidebar** on the left, an always-v
    preset; optionally set a **Trim range**. Expand **FFmpeg command** to see/copy the exact command.
 5. **Live preview** — with **Auto-preview** on (bottom-left toggle), the preview canvas
    automatically re-renders a short, low-res, looping clip ~0.7 s after any setting change, so you
-   see the look update without pressing anything. **Quick Preview** renders a longer 5 s clip on
-   demand.
+   see the look update without pressing anything. **HQ Quick Preview** renders a full-resolution
+   5 s clip from the scrubber position on demand.
 6. **Process Video** renders the full clip at full resolution with a progress bar + **ETA**;
    **Cancel** stops it, **Reveal** opens the result in Finder. Settings persist between launches.
 
@@ -122,12 +124,11 @@ The window is a two-pane layout: a **controls sidebar** on the left, an always-v
 - **Audio** — in the Output section: re-encode to AAC, copy the original track, or drop audio.
 - **Batch** — *Batch…* (⌘B, or the action-bar button) opens a queue: add several videos, pick an
   output folder, and render them all with the current settings.
-- **Stabilize input** — an Output toggle that runs ffmpeg's `deshake` on the source before the
-  effect (great for handheld footage, especially with trails).
-- **Before/after compare** — the split-rectangle button on the preview toggles a draggable wipe
+- **Stabilize input** — a toggle above the Advanced section that runs ffmpeg's `deshake` on the
+  source before the effect (great for handheld footage, especially with trails).
+- **Before/after compare** — the **Compare** button under the preview toggles a draggable wipe
   between the original frame and the processed frame at the scrubber position.
-- **Fit / Fill & drag-out** — toggle how the preview fills the canvas; drag the "Drag out" chip to
-  save the current result to Finder or another app.
+- **Fit / Fill** — the button under the preview toggles how the video fills the canvas.
 - **Export** — Process ▸ Export Frame (⌘E) saves the current processed frame as PNG; Export GIF
   (⇧⌘E) saves a short (≤6 s) animated GIF.
 - **Collapsible sections** — each sidebar section folds away (state remembered) so the controls fit
@@ -142,7 +143,7 @@ The window is a two-pane layout: a **controls sidebar** on the left, an always-v
 
 ---
 
-## 4a. Distribution
+## Distribution
 
 - **App icon** is generated by `Tools/make-icon.swift` and bundled automatically by `build.sh`
   (delete `Resources/AppIcon.icns` to regenerate, or replace it with your own).
@@ -207,7 +208,7 @@ Audio is re-encoded to AAC if present.
 
 ---
 
-## 5. Project layout
+## Project layout
 
 ```
 MotionExtractor/
@@ -241,7 +242,7 @@ MotionExtractor/
 
 ---
 
-## 6. Troubleshooting
+## Troubleshooting
 
 - **"ffmpeg killed / app won't process"** — almost always a code-signing issue after editing
   binaries. Re-run `./build.sh`; it signs inside-out. Verify with
