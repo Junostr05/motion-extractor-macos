@@ -102,6 +102,13 @@ private func variants() -> [String: EffectSettings] {
     #expect(settings.stabilize)
 }
 
+@Test @MainActor func oldPreviewSizesMoveToAnOfferedOne() throws {
+    let defaults = try #require(UserDefaults(suiteName: "test.\(UUID().uuidString)"))
+    defer { defaults.removePersistentDomain(forName: defaults.description) }
+    defaults.set(720, forKey: Pref.previewWidth)
+    #expect(AppModel(defaults: defaults).previewWidth == 640)
+}
+
 @Test func parsesProgress() {
     var progress = FFmpeg.Progress()
     #expect(!FFmpeg.parse("frame=12", into: &progress))
