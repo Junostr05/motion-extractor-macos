@@ -8,7 +8,7 @@ only the motion remains. Based on the techniques in
 
 ## Install
 
-1. Download `MotionExtractor.dmg` from the [latest release](https://github.com/Junostr/JS-Motion-Extractor-inspired-by-Posy-/releases/latest).
+1. Download `MotionExtractor.dmg` from the [latest release](https://github.com/Junostr05/motion-extractor-macos/releases/latest).
 2. Open it and drag **MotionExtractor** onto **Programme** (your Applications folder).
 3. The app is ad-hoc signed, not notarized, so macOS blocks the first launch. Open
    **System Settings → Privacy & Security**, click **Open Anyway** next to the message about Motion Extractor,

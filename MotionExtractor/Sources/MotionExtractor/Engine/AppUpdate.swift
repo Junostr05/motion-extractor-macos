@@ -2,7 +2,7 @@ import AppKit
 
 /// Looks for a newer release of the app on GitHub and installs it.
 enum AppUpdate {
-    static let repository = "Junostr/JS-Motion-Extractor-inspired-by-Posy-"
+    static let repository = "Junostr05/motion-extractor-macos"
     static let releasesPage = URL(string: "https://github.com/\(repository)/releases/latest")!
 
     struct Release: Equatable, Sendable {
