@@ -23,9 +23,6 @@ APP="$SCRIPT_DIR/build/MotionExtractor.app"
 [ -d "$APP" ] || { echo "[x] $APP not found — run ./build.sh first" >&2; exit 1; }
 
 echo "==> Signing with hardened runtime (inside-out)…"
-# Sign nested binaries (ffmpeg/ffprobe + any relocated dylibs) first, then the app.
-find "$APP/Contents/Resources" -type f \( -name "ffmpeg" -o -name "ffprobe" -o -name "*.dylib" \) -print0 \
-    | xargs -0 -I{} codesign --force --options runtime --timestamp --sign "$DEV_ID_APP" {}
 codesign --force --options runtime --timestamp --sign "$DEV_ID_APP" "$APP/Contents/MacOS/MotionExtractor"
 codesign --force --options runtime --timestamp --sign "$DEV_ID_APP" "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"

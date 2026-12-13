@@ -1,31 +1,20 @@
 #!/usr/bin/env bash
 #
-# make-dmg.sh — Package build/MotionExtractor.app into a distributable disk image
-#               with a drag-to-Applications shortcut.
-#
-# Usage: ./make-dmg.sh   (run ./build.sh first)
+# make-dmg.sh — packs build/MotionExtractor.app into build/MotionExtractor.dmg
+# with a shortcut to drag it into the Applications folder. Run ./build.sh first.
 #
 set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-APP="$SCRIPT_DIR/build/MotionExtractor.app"
-DMG="$SCRIPT_DIR/build/MotionExtractor.dmg"
-STAGE="$(mktemp -d)"
-
+APP="build/MotionExtractor.app"
+DMG="build/MotionExtractor.dmg"
 [ -d "$APP" ] || { echo "[x] $APP not found — run ./build.sh first" >&2; exit 1; }
 
-echo "==> Staging disk image contents…"
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 
-echo "==> Building DMG…"
 rm -f "$DMG"
-hdiutil create -volname "Motion Extractor" \
-    -srcfolder "$STAGE" \
-    -ov -format UDZO \
-    "$DMG" >/dev/null
-
-rm -rf "$STAGE"
-echo "==> Done: $DMG"
-echo "    Note: for distribution to other Macs without Gatekeeper warnings, sign + notarize"
-echo "    the .app first (see notarize.sh), then re-run this script."
+hdiutil create -volname "Motion Extractor" -srcfolder "$STAGE" -format UDZO "$DMG" >/dev/null
+echo "==> Done: $PWD/$DMG"

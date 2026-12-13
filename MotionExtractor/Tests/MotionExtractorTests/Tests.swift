@@ -1,0 +1,321 @@
+import Foundation
+import Testing
+@testable import MotionExtractor
+
+private func variants() -> [String: EffectSettings] {
+    var basic = EffectSettings()
+    basic.overlayOpacity = 0.5; basic.decay = 0.9; basic.blurSigma = 8.5; basic.blurSteps = 3
+    var tuned = EffectSettings()
+    tuned.motionGain = 2; tuned.noiseFloor = 20; tuned.gamma = 1.2; tuned.contrast = 1.3; tuned.saturation = 0.5
+    tuned.tintHue = 40; tuned.denoise = 4; tuned.edgeLow = 0.1; tuned.edgeHigh = 0.4; tuned.paletteInvert = true
+    var bg = EffectSettings()
+    bg.backgroundMix = 0.4; bg.accumulate = true; bg.heatmapPalette = .magma; bg.edgeMode = .canny; bg.blendMode = .screen
+    return ["default": .default, "basic": basic, "tuned": tuned, "bg": bg]
+}
+
+/// The redesign must not change a single pixel: every filter graph equals what 1.3 produced.
+@Test func filterGraphsMatchVersion13() throws {
+    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "Fixtures/filtergraphs-1.3.txt")
+    let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n")
+    #expect(lines.count == 128)
+    let settings = variants()
+    for line in lines {
+        let f = line.split(separator: "|", maxSplits: 4, omittingEmptySubsequences: false).map(String.init)
+        let effect = try #require(EffectMode.allCases.first { $0.fileToken == f[0] })
+        let spec = effect.filterSpec(frames: Int(f[1])!, options: try #require(settings[f[2]]))
+        #expect(spec.graph == f[4], "\(f[0]) \(f[1]) \(f[2])")
+        #expect(spec.usesFilterComplex == (f[3] == "true"))
+    }
+}
+
+@Test func versionsCompareNumerically() {
+    #expect(AppUpdate.isNewer("1.10", than: "1.9"))
+    #expect(AppUpdate.isNewer("2.0.1", than: "2.0"))
+    #expect(!AppUpdate.isNewer("2.0", than: "2"))
+    #expect(!AppUpdate.isNewer("1.3", than: "2.0"))
+}
+
+@Test func readsGitHubRelease() throws {
+    let json = #"{"tag_name":"v2.1","body":"notes","html_url":"https://github.com/x/y/releases/tag/v2.1","assets":[{"name":"MotionExtractor.dmg","browser_download_url":"https://github.com/x/y/releases/download/v2.1/MotionExtractor.dmg","digest":"sha256:abc"}]}"#
+    let release = try AppUpdate.parse(Data(json.utf8))
+    #expect(release.version == "2.1")
+    #expect(release.sha256 == "abc")
+}
+
+@Test func readsFFmpegVersions() {
+    #expect(FFmpegTool.version(inPath: "/download/macos/arm64/1795207104_9.1/ffmpeg.zip") == "9.1")
+    #expect(FFmpegTool.parseVersion("ffmpeg version 9.0.2-https://www.martin-riedl.de Copyright") == "9.0.2")
+}
+
+@Test func readsMediaInfo() throws {
+    let log = """
+    Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'a.mov':
+      Duration: 00:01:02.50, start: 0.000000, bitrate: 1000 kb/s
+      Stream #0:0[0x1](und): Video: hevc (Main) (hvc1 / 0x31637668), yuv420p(tv), 1920x1080, 9000 kb/s, 29.97 fps, 29.97 tbr (default)
+          Side data:
+            displaymatrix: rotation of -90.00 degrees
+      Stream #0:1[0x2](und): Audio: aac (LC), 48000 Hz, stereo
+    """
+    let info = try #require(MediaInfo.parse(log))
+    #expect(info == MediaInfo(duration: 62.5, width: 1080, height: 1920, fps: 29.97, hasAudio: true))
+    #expect(MediaInfo.parse("Stream #0:0: Audio: mp3, 44100 Hz") == nil)
+}
+
+@Test func presetsFrom13StillLoad() throws {
+    let old = #"[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"Old","effect":"Motion Heatmap","frameShift":7,"overlayOpacity":0.5,"blurSigma":5,"blurSteps":6,"decay":0.9,"heatmapPalette":"magma","edgeMode":"wires","blendMode":"screen"}]"#
+    let preset = try #require(try JSONDecoder().decode([Preset].self, from: Data(old.utf8)).first)
+    #expect(preset.settings.frameShift == 7)
+    #expect(preset.settings.heatmapPalette == .magma)
+    #expect(preset.settings.gamma == 1)
+    let again = try JSONDecoder().decode(Preset.self, from: JSONEncoder().encode(preset))
+    #expect(again == preset)
+}
+
+@Test func settingsFrom13AreTakenOver() throws {
+    let defaults = try #require(UserDefaults(suiteName: "test.\(UUID().uuidString)"))
+    defaults.set(9.0, forKey: "frameShiftV2")
+    defaults.set(21.4, forKey: "blurSigma")
+    defaults.set("wires", forKey: "edgeMode")
+    defaults.set(true, forKey: "stabilize")
+    let settings = Pref.loadSettings(defaults)
+    #expect(settings.frameShift == 9)
+    #expect(settings.blurSigma == 21.4)
+    #expect(settings.edgeMode == .wires)
+    #expect(settings.stabilize)
+}
+
+@Test func parsesProgress() {
+    var progress = FFmpeg.Progress()
+    #expect(!FFmpeg.parse("frame=12", into: &progress))
+    #expect(!FFmpeg.parse("out_time_us=1500000", into: &progress))
+    #expect(FFmpeg.parse("progress=continue", into: &progress))
+    #expect(progress.frame == 12 && progress.time == 1.5)
+}
+
+@Test func resultNeverReplacesTheSource() async {
+    let url = URL(fileURLWithPath: "/tmp/same.mp4")
+    let job = Exporter.Job(input: url, output: url, spec: EffectMode.neutralGrey.spec(.default), options: ExportOptions())
+    await #expect(throws: Exporter.SameFile.self) { try await Exporter.run(job) { _ in } }
+}
+
+/// Every string the code shows has a German translation with matching placeholders.
+@Test func germanIsComplete() throws {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let table = try #require(NSDictionary(contentsOf: root.appending(path: "Resources/de.lproj/Localizable.strings")) as? [String: String])
+    for (key, value) in table {
+        func specifiers(_ s: String) -> [String] {
+            s.matches(of: /%(?:\d\$)?(@|lld|d)/).map { String($0.1) }.sorted()
+        }
+        #expect(specifiers(key) == specifiers(value), "\(key)")
+    }
+    // Titles that are built in code rather than written as literals in a view.
+    for key in EffectMode.allCases.map(\.title) + EffectMode.allCases.map(\.summary) where table.values.contains(key) == false {
+        #expect(table[key] != nil, "\(key)")
+    }
+}
+
+// MARK: - With a real FFmpeg (set MOTION_FFMPEG)
+
+private let hasFFmpeg = ProcessInfo.processInfo.environment["MOTION_FFMPEG"] != nil
+
+private func makeClip() async throws -> URL {
+    let url = FileManager.default.temporaryDirectory.appending(path: "clip \(UUID().uuidString).mp4")
+    // Odd half size at 75 % on purpose: the encoder needs even dimensions.
+    try await FFmpeg.run(["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=334x250:rate=30",
+                          "-f", "lavfi", "-i", "sine=frequency=440", "-t", "2", "-pix_fmt", "yuv420p",
+                          "-c:v", "libx264", "-c:a", "aac", "-shortest", "-y", url.path])
+    return url
+}
+
+@Suite(.enabled(if: hasFFmpeg), .serialized)
+struct RealRenders {
+    @Test func everyEffectRendersEveryKind() async throws {
+        let clip = try await makeClip()
+        defer { try? FileManager.default.removeItem(at: clip) }
+        let info = try await MediaInfo.probe(clip)
+        #expect(info.width == 334 && info.hasAudio && info.duration > 1.9)
+        for (name, settings) in variants() {
+            for effect in EffectMode.allCases {
+                for kind in ExportKind.allCases {
+                    var options = ExportOptions()
+                    options.kind = kind
+                    options.scale = 0.75
+                    let out = clip.deletingLastPathComponent().appending(path: "\(UUID().uuidString).\(options.fileExtension)")
+                    defer { try? FileManager.default.removeItem(at: out) }
+                    let job = Exporter.Job(input: clip, output: out, spec: effect.spec(settings, outputScale: 0.75),
+                                           options: options, time: 1, sourceFPS: info.fps,
+                                           windowFrames: settings.windowFrames)
+                    do { try await Exporter.run(job) { _ in } }
+                    catch { Issue.record("\(effect.fileToken) \(name) \(kind): \(error)") }
+                    let size = (try? FileManager.default.attributesOfItem(atPath: out.path)[.size] as? Int) ?? 0
+                    #expect(size > 0, "\(effect.fileToken) \(name) \(kind)")
+                }
+            }
+        }
+    }
+
+    @Test func everyFormatAndBlendModeRenders() async throws {
+        let clip = try await makeClip()
+        defer { try? FileManager.default.removeItem(at: clip) }
+        func render(_ options: ExportOptions, _ spec: EffectMode.FilterSpec, _ label: String) async {
+            let out = clip.deletingLastPathComponent().appending(path: "\(UUID().uuidString).\(options.fileExtension)")
+            defer { try? FileManager.default.removeItem(at: out) }
+            do { try await Exporter.run(.init(input: clip, output: out, spec: spec, options: options, start: 0.5, duration: 0.5)) { _ in } }
+            catch { Issue.record("\(label): \(error)") }
+        }
+        for encoder in Encoder.allCases {
+            for quality in Quality.allCases {
+                for audio in AudioMode.allCases {
+                    var o = ExportOptions()
+                    o.encoder = encoder; o.quality = quality; o.audio = audio; o.fps = 24
+                    await render(o, EffectMode.neutralGrey.spec(.default), "\(encoder) \(quality) \(audio)")
+                    await render(o, EffectMode.lightTrails.spec(.default), "vf \(encoder) \(quality) \(audio)")
+                }
+            }
+        }
+        var s = EffectSettings()
+        for mode in BlendMode.allCases { s.blendMode = mode; await render(ExportOptions(), EffectMode.customBlend.spec(s), "\(mode)") }
+        for palette in HeatmapPalette.allCases { s.heatmapPalette = palette; await render(ExportOptions(), EffectMode.motionHeatmap.spec(s), "\(palette)") }
+        for mode in EdgeMode.allCases { s.edgeMode = mode; await render(ExportOptions(), EffectMode.edgeDetect.spec(s), "\(mode)") }
+        s.stabilize = true
+        for strength in [16.0, 32, 48, 64] { s.deshakeStrength = strength; await render(ExportOptions(), EffectMode.neutralGrey.spec(s), "deshake \(strength)") }
+    }
+
+    @Test func cancellingStopsTheProcessAndLeavesNoFile() async throws {
+        let out = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mp4")
+        let source = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mp4")
+        defer { try? FileManager.default.removeItem(at: source) }
+        try await FFmpeg.run(["-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=60", "-t", "8", "-c:v", "libx264",
+                              "-preset", "ultrafast", "-y", source.path])
+        let task = Task {
+            var o = ExportOptions(); o.quality = .high
+            try await Exporter.run(.init(input: source, output: out, spec: EffectMode.glowingMotion.spec(.default), options: o)) { _ in }
+        }
+        try await Task.sleep(for: .seconds(1))
+        let began = Date.now
+        task.cancel()
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(Date.now.timeIntervalSince(began) < 5)
+        #expect(!FileManager.default.fileExists(atPath: out.path))
+    }
+}
+
+/// The app's own flows, driven through the model the views use.
+@Suite(.enabled(if: hasFFmpeg), .serialized) @MainActor
+struct Flows {
+    private func model() throws -> (AppModel, UserDefaults) {
+        let defaults = try #require(UserDefaults(suiteName: "test.\(UUID().uuidString)"))
+        return (AppModel(defaults: defaults), defaults)
+    }
+
+    private func wait(_ what: String, _ condition: () -> Bool) async throws {
+        for _ in 0..<300 where !condition() { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(condition(), "timed out: \(what)")
+    }
+
+    @Test func openPreviewCompareExport() async throws {
+        Scratch.prepare()
+        let clip = try await makeClip()
+        defer { try? FileManager.default.removeItem(at: clip) }
+        let (model, _) = try model()
+        model.open(clip)
+        try await wait("preview") { model.previewState == .ready && model.previewURL != nil }
+        try await wait("thumbnails") { model.thumbnails.count == EffectMode.allCases.count }
+        try await wait("filmstrip") { model.filmstrip.count == 12 }
+
+        let first = model.previewURL
+        model.effect = .motionHeatmap
+        try await wait("new preview") { model.previewState == .ready && model.previewURL != first }
+        #expect(!FileManager.default.fileExists(atPath: first!.path), "old preview files are deleted")
+
+        model.viewMode = .compare
+        try await wait("compare") { model.previewState == .ready && model.compareAfter != nil && model.compareBefore != nil }
+
+        model.setTrimStart(0.5); model.setTrimEnd(1.5)
+        #expect(model.isTrimmed)
+        let out = clip.deletingPathExtension().appendingPathExtension("result.mp4")
+        defer { try? FileManager.default.removeItem(at: out) }
+        model.start(ExportOptions(), to: out)
+        try await wait("export") { model.export?.phase != .running }
+        #expect(model.export?.phase == .done)
+        let info = try await MediaInfo.probe(out)
+        #expect(abs(info.duration - 1) < 0.15, "trim is respected: \(info.duration)")
+
+        model.close()
+        #expect(model.input == nil && model.previewURL == nil && model.thumbnails.isEmpty)
+        model.quit()
+    }
+
+    @Test func undoPresetsAndPersistence() async throws {
+        let (model, defaults) = try model()
+        let undo = UndoManager()
+        model.undoManager = undo
+        model.settings.frameShift = 12
+        model.savePreset(named: "Slow")
+        model.effect = .lightTrails
+        model.settings = .default
+        let preset = try #require(model.presets.first)
+        model.apply(preset)
+        #expect(model.effect == .neutralGrey && model.settings.frameShift == 12 && model.isActive(preset))
+        let reloaded = AppModel(defaults: defaults)
+        #expect(reloaded.presets == model.presets && reloaded.settings == model.settings && reloaded.effect == model.effect)
+        #expect(undo.canUndo)
+        model.delete(preset)
+        #expect(model.presets.isEmpty)
+    }
+
+    @Test func batchRendersEveryFileAndKeepsGoingAfterAFailure() async throws {
+        let clip = try await makeClip()
+        let folder = FileManager.default.temporaryDirectory.appending(path: "batch \(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let broken = folder.appending(path: "broken.mp4")
+        try Data("nonsense".utf8).write(to: broken)
+        defer {
+            try? FileManager.default.removeItem(at: clip)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let queue = BatchQueue()
+        queue.add([broken, clip, clip, folder.appending(path: "notes.txt")])
+        #expect(queue.items.count == 2)
+        queue.outputDirectory = folder
+        queue.start(effect: .neutralGrey, settings: .default, options: ExportOptions())
+        try await wait("batch") { !queue.isRunning }
+        #expect(queue.doneCount == 1 && queue.failedCount == 1)
+        #expect(Exporter.freeURL(in: folder, base: clip.deletingPathExtension().lastPathComponent, token: "grey", ext: "mp4")
+            .lastPathComponent.hasSuffix("-grey 2.mp4"))
+    }
+}
+
+/// Self-update against a real disk image: swapped only when checksum and identity are right.
+@Test func updateReplacesTheAppOnlyWhenVerified() async throws {
+    let fm = FileManager.default
+    let root = fm.temporaryDirectory.appending(path: "selfupdate-\(UUID().uuidString)", directoryHint: .isDirectory)
+    defer { try? fm.removeItem(at: root) }
+    func bundle(_ url: URL, version: String) throws {
+        try fm.createDirectory(at: url.appending(path: "Contents"), withIntermediateDirectories: true)
+        let plist: NSDictionary = ["CFBundleIdentifier": "test.app", "CFBundleShortVersionString": version]
+        try plist.write(to: url.appending(path: "Contents/Info.plist"))
+    }
+    let installed = root.appending(path: "Applications/MotionExtractor.app")
+    try bundle(installed, version: "1.0")
+    try bundle(root.appending(path: "stage/MotionExtractor.app"), version: "9.9")
+    let dmg = root.appending(path: "new.dmg")
+    let made = try await FFmpegTool.capture(URL(fileURLWithPath: "/usr/bin/hdiutil"),
+                                            ["create", "-srcfolder", root.appending(path: "stage").path, "-format", "UDZO", dmg.path])
+    #expect(made.status == 0)
+    func version() -> String? {
+        NSDictionary(contentsOf: installed.appending(path: "Contents/Info.plist"))?["CFBundleShortVersionString"] as? String
+    }
+    var release = AppUpdate.Release(version: "9.9", notes: "", page: dmg, dmg: dmg, sha256: String(repeating: "0", count: 64))
+    await #expect(throws: AppUpdate.InstallError.self) {
+        try await AppUpdate.install(release, over: installed, identifier: "test.app") { _ in }
+    }
+    #expect(version() == "1.0")
+    release = AppUpdate.Release(version: "9.9", notes: "", page: dmg, dmg: dmg, sha256: try FFmpegTool.sha256(of: dmg))
+    await #expect(throws: AppUpdate.InstallError.self) {
+        try await AppUpdate.install(release, over: installed, identifier: "someone.else") { _ in }
+    }
+    #expect(version() == "1.0")
+    try await AppUpdate.install(release, over: installed, identifier: "test.app") { _ in }
+    #expect(version() == "9.9")
+}

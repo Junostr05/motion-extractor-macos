@@ -8,8 +8,6 @@ build/
 MotionExtractor/vendor/
 vendor/
 
-# Generated app icon (build.sh regenerates it via Tools/make-icon.swift)
-MotionExtractor/Resources/AppIcon.icns
 
 # macOS / editor cruft
 .DS_Store
