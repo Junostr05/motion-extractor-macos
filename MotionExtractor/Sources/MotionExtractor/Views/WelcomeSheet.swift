@@ -5,10 +5,12 @@ struct WelcomeSheet: View {
     let model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var policy: UpdatePolicy
+    @State private var previewHeight: Int
 
     init(model: AppModel) {
         self.model = model
         _policy = State(initialValue: UserDefaults.standard.bool(forKey: Pref.welcomed) ? model.updates.policy : .notify)
+        _previewHeight = State(initialValue: model.previewHeight)
     }
 
     private var updates: UpdateCenter { model.updates }
@@ -18,7 +20,7 @@ struct WelcomeSheet: View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Welcome to Motion Extractor").font(.title2.bold())
-                Text("Two things to decide before you start.").foregroundStyle(.secondary)
+                Text("A few things to set before you start.").foregroundStyle(.secondary)
             }
 
             GroupBox {
@@ -46,6 +48,15 @@ struct WelcomeSheet: View {
                 .padding(6)
             }
 
+            GroupBox {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Live Preview", systemImage: "play.rectangle").font(.headline)
+                    PreviewQualityPicker(height: $previewHeight)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(6)
+            }
+
             if case .installingFFmpeg(let fraction) = updates.activity {
                 ProgressView(value: fraction) { Text("Downloading FFmpeg…") }
             }
@@ -56,7 +67,10 @@ struct WelcomeSheet: View {
             }
 
             HStack {
-                Button("Not Now") { finish(policy: .off) }
+                Button("Not Now") {
+                    // Someone who already chose keeps that choice.
+                    finish(policy: UserDefaults.standard.bool(forKey: Pref.welcomed) ? updates.policy : .off)
+                }
                     .help("Nothing is downloaded. You can set this up later")
                     .disabled(installing)
                 Spacer()
@@ -82,7 +96,9 @@ struct WelcomeSheet: View {
 
     private func finish(policy: UpdatePolicy) {
         save(policy)
+        UserDefaults.standard.set(previewHeight, forKey: Pref.previewHeight)
         UserDefaults.standard.set(true, forKey: Pref.welcomed)
+        model.refresh()
         dismiss()
         if policy != .off { Task { await updates.check(quietly: true) } }
     }
@@ -115,6 +131,25 @@ struct UpdatePolicyPicker: View {
             return "New versions are installed at startup, without asking again. FFmpeg from Homebrew is updated with “brew upgrade”. An app update takes effect after a restart."
         case .off:
             return "Nothing goes online at startup. You will not learn about fixes unless you choose “Check for Updates…” in the app menu."
+        }
+    }
+}
+
+/// Used by the first-start sheet and the settings.
+struct PreviewQualityPicker: View {
+    @Binding var height: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Picker("Preview resolution", selection: $height) {
+                ForEach(PreviewQuality.choices, id: \.self) { Text(verbatim: "\($0)p").tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .help("Resolution of the looping preview. Exports always use full quality")
+            Text("Recommended for your \(PreviewQuality.chip): \(String(PreviewQuality.recommended))p. Higher is sharper but takes longer after each change; exports are not affected.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

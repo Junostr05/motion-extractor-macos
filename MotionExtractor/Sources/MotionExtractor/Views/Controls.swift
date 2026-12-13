@@ -9,6 +9,8 @@ struct ValueSlider: View {
     let fallback: Double
     let format: (Double) -> String
     let help: LocalizedStringKey
+    /// A sentence that stays visible, for settings whose name alone does not explain them.
+    var caption: LocalizedStringKey?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -29,6 +31,7 @@ struct ValueSlider: View {
                 value = step.map { (new / $0).rounded() * $0 } ?? new
             }), in: range) { Text(title) }
             .labelsHidden()
+            if let caption { Caption(caption) }
         }
         .help(help)
         .accessibilityElement(children: .contain)
@@ -109,5 +112,17 @@ struct FormatControls: View {
         } else {
             LabeledContent("Audio") { Text("This video has no sound").foregroundStyle(.secondary) }
         }
+    }
+}
+
+struct Caption: View {
+    private let text: LocalizedStringKey
+    init(_ text: LocalizedStringKey) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }

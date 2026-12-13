@@ -102,11 +102,17 @@ private func variants() -> [String: EffectSettings] {
     #expect(settings.stabilize)
 }
 
-@Test @MainActor func oldPreviewSizesMoveToAnOfferedOne() throws {
-    let defaults = try #require(UserDefaults(suiteName: "test.\(UUID().uuidString)"))
-    defer { defaults.removePersistentDomain(forName: defaults.description) }
-    defaults.set(720, forKey: Pref.previewWidth)
-    #expect(AppModel(defaults: defaults).previewWidth == 640)
+@Test func previewRecommendationFollowsTheChip() {
+    #expect(PreviewQuality.recommended(for: "Apple M1") == 480)
+    #expect(PreviewQuality.recommended(for: "Apple M2 Pro") == 720)
+    #expect(PreviewQuality.recommended(for: "Apple M4") == 720)
+    #expect(PreviewQuality.recommended(for: "Apple M5 Pro") == 720)
+    #expect(PreviewQuality.recommended(for: "Apple M3 Max") == 1080)
+    #expect(PreviewQuality.recommended(for: "something else") == 480)
+    #expect(PreviewQuality.width(shortSide: 720, sourceWidth: 3840, sourceHeight: 2160) == 1280)
+    #expect(PreviewQuality.width(shortSide: 720, sourceWidth: 1080, sourceHeight: 1920) == 720)
+    #expect(PreviewQuality.width(shortSide: 1080, sourceWidth: 640, sourceHeight: 360) == 640)
+    #expect(!PreviewQuality.chip.isEmpty)
 }
 
 @Test func parsesProgress() {

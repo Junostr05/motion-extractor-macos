@@ -14,7 +14,7 @@ enum UpdatePolicy: String, CaseIterable, Identifiable {
 enum Pref {
     static let updatePolicy = "updatePolicy"
     static let welcomed = "welcomed2"
-    static let previewWidth = "pref.previewWidth"
+    static let previewHeight = "pref.previewHeight"
     static let previewSeconds = "pref.previewSeconds"
     static let livePreview = "autoPreviewEnabled"
     static let effect = "effect"

@@ -15,20 +15,14 @@ struct SettingsView: View {
 
 private struct PreviewSettings: View {
     @Bindable var model: AppModel
-    @AppStorage(Pref.previewWidth) private var width = 640
+    @AppStorage(Pref.previewHeight) private var height = PreviewQuality.recommended
     @AppStorage(Pref.previewSeconds) private var seconds = 3.0
 
     var body: some View {
         Form {
             Toggle("Live preview", isOn: $model.livePreview)
                 .help("Renders a new preview after every change. Turn off to save energy")
-            Picker("Preview size", selection: $width) {
-                Text("Small").tag(480)
-                Text("Medium").tag(640)
-                Text("Large").tag(960)
-            }
-            .pickerStyle(.segmented)
-            .help("Larger is sharper and takes longer. Exports are not affected")
+            PreviewQualityPicker(height: $height)
             Picker("Preview length", selection: $seconds) {
                 Text("2 s").tag(2.0)
                 Text("3 s").tag(3.0)
@@ -38,8 +32,8 @@ private struct PreviewSettings: View {
             .help("Length of the looping preview. Trails need longer previews to build up")
         }
         .formStyle(.grouped)
-        .frame(height: 190)
-        .onChange(of: width) { model.refresh() }
+        .frame(height: 230)
+        .onChange(of: height) { model.refresh() }
         .onChange(of: seconds) { model.refresh() }
     }
 }

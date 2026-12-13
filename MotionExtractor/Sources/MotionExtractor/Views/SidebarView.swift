@@ -37,6 +37,17 @@ struct SidebarView: View {
                 .help("Keep the effect and all its settings under a name")
             }
         }
+        .safeAreaInset(edge: .bottom) {
+            SettingsLink {
+                Label("Settings…", systemImage: "gearshape")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .help("Preview, updates and FFmpeg (⌘,)")
+        }
         .alert("Save Preset", isPresented: $namingPreset) {
             TextField("Name", text: $presetName)
             Button("Save") { model.savePreset(named: presetName) }

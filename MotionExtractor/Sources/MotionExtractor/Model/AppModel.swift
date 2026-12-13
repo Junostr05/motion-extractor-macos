@@ -117,13 +117,9 @@ final class AppModel {
         exportOptions = options
         if let data = defaults.data(forKey: Pref.presets),
            let stored = try? JSONDecoder().decode([Preset].self, from: data) { presets = stored }
-        // 1.x offered other preview sizes; move to the nearest one the settings show today.
-        let width = defaults.integer(forKey: Pref.previewWidth)
-        if width > 0, let nearest = [480, 640, 960].min(by: { abs($0 - width) < abs($1 - width) }), nearest != width {
-            defaults.set(nearest, forKey: Pref.previewWidth)
-        }
         showInspector = defaults.object(forKey: Pref.inspector) as? Bool ?? true
         showWelcome = !defaults.bool(forKey: Pref.welcomed) || !updates.isFFmpegReady
+            || defaults.integer(forKey: Pref.previewHeight) == 0
     }
 
     var livePreview: Bool {
@@ -247,7 +243,8 @@ final class AppModel {
             return
         }
         let effect = effect, settings = settings, time = playhead
-        let width = fullQuality ? nil : previewWidth
+        let width = fullQuality ? nil : PreviewQuality.width(shortSide: previewHeight,
+                                                            sourceWidth: info.width, sourceHeight: info.height)
         let seconds = fullQuality ? 5 : previewSeconds
 
         previewTask = Task {
@@ -307,9 +304,9 @@ final class AppModel {
         }
     }
 
-    var previewWidth: Int {
-        let v = defaults.integer(forKey: Pref.previewWidth)
-        return v > 0 ? v : 640
+    var previewHeight: Int {
+        let v = defaults.integer(forKey: Pref.previewHeight)
+        return v > 0 ? v : PreviewQuality.recommended
     }
     var previewSeconds: Double {
         let v = defaults.double(forKey: Pref.previewSeconds)

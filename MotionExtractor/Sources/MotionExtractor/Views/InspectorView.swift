@@ -22,17 +22,27 @@ struct InspectorView: View {
                 adjustControls
             }
 
-            Section("Source Video") {
-                Toggle("Stabilise", isOn: $model.settings.stabilize)
-                    .help("Removes camera shake first. Use it for hand-held footage; not shown in Compare")
-                if model.settings.stabilize {
-                    ValueSlider(title: "Search Range", value: $model.settings.deshakeStrength, range: 16...64, step: 16,
-                                fallback: 16, format: { "\(Int($0)) px" },
-                                help: "How far the stabiliser looks for camera movement. Larger for stronger shake")
+            Section {
+                VStack(alignment: .leading, spacing: 3) {
+                    Toggle("Reduce Camera Shake", isOn: $model.settings.stabilize)
+                    Caption("For hand-held videos. Leave off for tripod shots")
                 }
-                ValueSlider(title: "Noise Reduction", value: $model.settings.denoise, range: 0...12, step: 1,
+                .help("Steadies the video before the effect; not shown in Compare")
+                if model.settings.stabilize {
+                    ValueSlider(title: "Largest Shake to Correct", value: $model.settings.deshakeStrength, range: 16...64,
+                                step: 16, fallback: 16, format: { "\(Int($0)) px" },
+                                help: "Raise it if the picture still jumps",
+                                caption: "How far the picture may jump between two frames and still be corrected")
+                }
+                ValueSlider(title: "Smooth Image Noise", value: $model.settings.denoise, range: 0...12, step: 1,
                             fallback: 0, format: { $0 < 0.5 ? L("Off") : "\(Int($0))" },
-                            help: "Smooths sensor noise first. Use it when dark or grainy footage flickers")
+                            help: "Removes grain before the effect. Higher values also soften detail",
+                            caption: "Against flicker in dark or grainy videos")
+            } header: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Clean Up Original")
+                    Text("Applied before the effect, in preview and export").font(.caption).foregroundStyle(.secondary)
+                }
             }
 
             Section {

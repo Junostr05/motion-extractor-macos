@@ -118,7 +118,6 @@
 "Hides changes darker than this. Removes flicker in still areas" = "Blendet schwächere Änderungen aus. Entfernt Flimmern in ruhigen Flächen";
 "High" = "Hoch";
 "Higher means larger files. Lossless is exact only with H.264 — plays everywhere" = "Höher bedeutet größere Dateien. Verlustfrei ist nur „H.264 – läuft überall“ exakt";
-"How far the stabiliser looks for camera movement. Larger for stronger shake" = "Suchweite für Kamerabewegung. Größer bei stärkerem Wackeln";
 "How many frames apart are compared. Raise it for slow movement" = "Abstand der verglichenen Bilder. Bei langsamer Bewegung erhöhen";
 "How slowly trails fade. Near 0.999 they last for many seconds" = "Wie langsam Spuren verblassen. Nahe 0,999 bleiben sie viele Sekunden";
 "How the older frame is combined with the current one" = "Wie das ältere Bild mit dem aktuellen verrechnet wird";
@@ -131,8 +130,6 @@
 "Invert Colours" = "Farben umkehren";
 "Keep Exporting" = "Weiter exportieren";
 "Keep the effect and all its settings under a name" = "Effekt und alle Einstellungen unter einem Namen sichern";
-"Large" = "Groß";
-"Larger is sharper and takes longer. Exports are not affected" = "Größer ist schärfer und dauert länger. Exporte sind nicht betroffen";
 "Lays the dimmed video behind the movement so you can see where it happens" = "Legt das abgedunkelte Video hinter die Bewegung, damit man sieht, wo sie passiert";
 "Length of the looping preview. Trails need longer previews to build up" = "Länge der Vorschauschleife. Spuren brauchen längere Vorschauen, um sich aufzubauen";
 "Light Trails" = "Lichtspuren";
@@ -142,7 +139,6 @@
 "Live preview" = "Live-Vorschau";
 "Live preview is off" = "Live-Vorschau ist aus";
 "Lossless" = "Verlustfrei";
-"Medium" = "Mittel";
 "Motion Boost" = "Bewegung verstärken";
 "Motion Extractor" = "Motion Extractor";
 "Motion Extractor %@ is available." = "Motion Extractor %@ ist verfügbar.";
@@ -158,7 +154,6 @@
 "Never Fade" = "Nie verblassen";
 "No folder chosen" = "Kein Ordner gewählt";
 "No videos yet" = "Noch keine Videos";
-"Noise Reduction" = "Rauschminderung";
 "Not Now" = "Nicht jetzt";
 "Not installed" = "Nicht installiert";
 "Nothing goes online at startup. You will not learn about fixes unless you choose “Check for Updates…” in the app menu." = "Beim Start geht nichts ins Netz. Von Korrekturen erfährst du nur, wenn du im App-Menü „Nach Updates suchen …“ wählst.";
@@ -178,7 +173,6 @@
 "Preview Shows" = "Vorschau zeigt";
 "Preview length" = "Vorschaulänge";
 "Preview of the effect" = "Vorschau des Effekts";
-"Preview size" = "Vorschaugröße";
 "Preview · %lld s" = "Vorschau · %lld s";
 "Previews, thumbnails and still images are taken from this moment" = "Vorschau, Miniaturen und Standbilder stammen von diesem Zeitpunkt";
 "ProRes 422 — for editing" = "ProRes 422 – für den Schnitt";
@@ -190,7 +184,6 @@
 "Reading video…" = "Video wird gelesen …";
 "Recent" = "Zuletzt benutzt";
 "Remove" = "Entfernen";
-"Removes camera shake first. Use it for hand-held footage; not shown in Compare" = "Entfernt zuerst Verwackeln. Für Aufnahmen aus der Hand; im Vergleich nicht sichtbar";
 "Render 5 s in full resolution from the playhead (⌘R)" = "5 s ab der Abspielposition in voller Auflösung rechnen (⌘R)";
 "Render Full-Quality Preview" = "Vorschau in voller Qualität rechnen";
 "Rendering…" = "Wird berechnet …";
@@ -210,7 +203,6 @@
 "Saved %@" = "%@ gesichert";
 "Scales the exported picture. The preview is not affected" = "Skaliert das exportierte Bild. Die Vorschau bleibt gleich";
 "Screen" = "Negativ multiplizieren";
-"Search Range" = "Suchbereich";
 "Set Up FFmpeg…" = "FFmpeg einrichten …";
 "Show" = "Zeigen";
 "Show Inspector" = "Inspektor einblenden";
@@ -218,12 +210,8 @@
 "Show in Finder" = "Im Finder zeigen";
 "Show or hide the effect settings (⌥⌘I)" = "Effekteinstellungen ein- oder ausblenden (⌥⌘I)";
 "Size" = "Größe";
-"Small" = "Klein";
-"Smooths sensor noise first. Use it when dark or grainy footage flickers" = "Glättet zuerst Bildrauschen. Bei dunklem oder körnigem Material, das flimmert";
 "Something went wrong" = "Etwas ist schiefgelaufen";
 "Source" = "Original";
-"Source Video" = "Ausgangsvideo";
-"Stabilise" = "Stabilisieren";
 "Standard" = "Standard";
 "Start" = "Starten";
 "Start of the export" = "Anfang des Exports";
@@ -260,7 +248,6 @@
 "Trim end" = "Schnittende";
 "Trim start" = "Schnittanfang";
 "Turn On" = "Einschalten";
-"Two things to decide before you start." = "Zwei Entscheidungen, bevor es losgeht.";
 "Update" = "Aktualisieren";
 "Update to %@" = "Auf %@ aktualisieren";
 "Updates" = "Updates";
@@ -294,3 +281,21 @@
 "Runs “brew upgrade %@”. Homebrew may update related packages too" = "Führt „brew upgrade %@“ aus. Homebrew aktualisiert dabei auch abhängige Pakete";
 "A video of the clip, a short looping animation or one frame" = "Video des Clips, kurze Endlos-Animation oder ein Einzelbild";
 "Codec, quality, size and sound for every video in this batch" = "Codec, Qualität, Größe und Ton für jedes Video des Stapels";
+"A few things to set before you start." = "Ein paar Einstellungen, bevor es losgeht.";
+"Preview resolution" = "Vorschau-Auflösung";
+"Resolution of the looping preview. Exports always use full quality" = "Auflösung der Vorschauschleife. Exporte haben immer volle Qualität";
+"Recommended for your %@: %@p. Higher is sharper but takes longer after each change; exports are not affected." = "Empfohlen für deinen %1$@: %2$@p. Höher ist schärfer, braucht aber nach jeder Änderung länger. Der Export ist davon nicht betroffen.";
+"Reduce Camera Shake" = "Verwackeln ausgleichen";
+"For hand-held videos. Leave off for tripod shots" = "Für Videos aus der Hand. Bei Stativaufnahmen aus lassen";
+"Steadies the video before the effect; not shown in Compare" = "Beruhigt das Video vor dem Effekt; im Vergleich nicht sichtbar";
+"Largest Shake to Correct" = "Größter Wackler";
+"Raise it if the picture still jumps" = "Erhöhen, wenn das Bild noch springt";
+"How far the picture may jump between two frames and still be corrected" = "So weit darf das Bild von einem Frame zum nächsten springen und wird noch ausgeglichen";
+"Smooth Image Noise" = "Bildrauschen glätten";
+"Removes grain before the effect. Higher values also soften detail" = "Entfernt Körnung vor dem Effekt. Hohe Werte machen auch Details weicher";
+"Against flicker in dark or grainy videos" = "Gegen Flimmern bei dunklen oder körnigen Videos";
+"Clean Up Original" = "Original aufbereiten";
+"Applied before the effect, in preview and export" = "Wirkt vor dem Effekt, in Vorschau und Export";
+"Settings…" = "Einstellungen …";
+"Preview, updates and FFmpeg (⌘,)" = "Vorschau, Updates und FFmpeg (⌘,)";
+"Small" = "Klein";
