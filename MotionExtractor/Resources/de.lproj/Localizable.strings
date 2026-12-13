@@ -9,7 +9,7 @@
 "A looping animation of up to 6 seconds, 640 pixels wide, starting at the trim start." = "Eine Endlos-Animation, höchstens 6 Sekunden, 640 Pixel breit, ab dem Schnittanfang.";
 "A preset with the same name is replaced." = "Eine Vorgabe mit gleichem Namen wird ersetzt.";
 "A running batch continues in the background" = "Ein laufender Stapel rechnet im Hintergrund weiter";
-"A short, reduced-size loop from the playhead. Export uses the full video." = "Kurze, verkleinerte Schleife ab der Abspielposition. Der Export nutzt das ganze Video.";
+"A short, reduced-size loop from the playhead. Export uses the full video" = "Kurze, verkleinerte Schleife ab der Abspielposition. Der Export nutzt das ganze Video";
 "AAC" = "AAC";
 "AAC re-encodes, Original copies the track as is, Off removes it" = "AAC codiert neu, Original übernimmt die Spur unverändert, Aus entfernt sie";
 "Add Videos…" = "Videos hinzufügen …";
@@ -17,7 +17,7 @@
 "Adjustment" = "Anpassung";
 "After" = "Nachher";
 "Apply this look to many videos at once (⌘B)" = "Diesen Look auf viele Videos anwenden (⌘B)";
-"Apply this saved look. Right-click to delete it." = "Gespeicherten Look anwenden. Rechtsklick zum Löschen.";
+"Apply this saved look. Right-click to delete it" = "Gespeicherten Look anwenden. Rechtsklick zum Löschen";
 "Asks GitHub and the FFmpeg server for the newest versions" = "Fragt GitHub und den FFmpeg-Server nach den neuesten Versionen";
 "At Startup" = "Beim Start";
 "At each start the app asks GitHub and the FFmpeg server for the newest versions. You decide whether to install. No personal data is sent." = "Bei jedem Start fragt die App GitHub und den FFmpeg-Server nach neuen Versionen. Du entscheidest, ob installiert wird. Es werden keine persönlichen Daten gesendet.";
@@ -292,3 +292,5 @@
 "Lower values keep more faint lines. Edges effect only" = "Niedriger behält mehr schwache Linien. Nur beim Effekt Kanten";
 "Lines above this strength are always drawn. Edges effect only" = "Stärkere Linien werden immer gezeichnet. Nur beim Effekt Kanten";
 "Runs “brew upgrade %@”. Homebrew may update related packages too" = "Führt „brew upgrade %@“ aus. Homebrew aktualisiert dabei auch abhängige Pakete";
+"A video of the clip, a short looping animation or one frame" = "Video des Clips, kurze Endlos-Animation oder ein Einzelbild";
+"Codec, quality, size and sound for every video in this batch" = "Codec, Qualität, Größe und Ton für jedes Video des Stapels";

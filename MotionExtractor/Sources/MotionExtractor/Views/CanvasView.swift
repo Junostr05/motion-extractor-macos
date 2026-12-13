@@ -77,7 +77,7 @@ struct CanvasView: View {
             } else {
                 Text("Preview · \(Int(model.previewSeconds)) s")
                     .badgeStyle()
-                    .help("A short, reduced-size loop from the playhead. Export uses the full video.")
+                    .help("A short, reduced-size loop from the playhead. Export uses the full video")
             }
         default:
             EmptyView()

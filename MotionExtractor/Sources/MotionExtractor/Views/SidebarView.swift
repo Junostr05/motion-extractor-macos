@@ -21,7 +21,7 @@ struct SidebarView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help("Apply this saved look. Right-click to delete it.")
+                    .help("Apply this saved look. Right-click to delete it")
                     .contextMenu {
                         Button("Delete", role: .destructive) { model.delete(preset) }
                     }

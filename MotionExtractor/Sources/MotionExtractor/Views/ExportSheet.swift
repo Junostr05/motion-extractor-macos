@@ -13,6 +13,7 @@ struct ExportSheet: View {
                         ForEach(ExportKind.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                    .help("A video of the clip, a short looping animation or one frame")
                 } footer: {
                     Text(summary).font(.caption).foregroundStyle(.secondary)
                 }

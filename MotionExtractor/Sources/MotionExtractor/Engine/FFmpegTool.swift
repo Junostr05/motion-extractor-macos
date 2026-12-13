@@ -219,7 +219,7 @@ enum FFmpegTool {
               FileManager.default.isExecutableFile(atPath: brew.path) else {
             throw InstallError.homebrew(L("The brew command was not found."))
         }
-        for (arguments, required) in [(["upgrade", formula], true), (["cleanup", formula], false)] {
+        @Sendable func runBrew(_ arguments: [String]) async throws -> (status: Int32, log: [String]) {
             let process = Process()
             process.executableURL = brew
             process.arguments = arguments
@@ -245,9 +245,22 @@ enum FFmpegTool {
             }
             var status: Int32 = -1
             for await value in exit { status = value }
-            if status != 0, required { throw InstallError.homebrew(log.suffix(4).joined(separator: "\n")) }
+            return (status, log)
         }
+
+        let upgrade = try await runBrew(["upgrade", formula])
+        guard upgrade.status == 0 else { throw InstallError.homebrew(upgrade.log.suffix(4).joined(separator: "\n")) }
+        // Remove the superseded versions of exactly what this upgrade replaced.
+        _ = try await runBrew(["cleanup"] + upgradedFormulae(in: upgrade.log, requested: formula))
         rescan()
+    }
+
+    /// The requested formula plus every "name 1.0 -> 1.1" line Homebrew printed.
+    static func upgradedFormulae(in log: [String], requested: String) -> [String] {
+        let others = log.compactMap { line in
+            line.firstMatch(of: /^\s*([a-z0-9][a-z0-9@+._\/-]*)\s+\S+\s+->\s+\S+/).map { String($0.1) }
+        }
+        return Set(others + [requested]).sorted()
     }
 
     /// Downloads the managed copy, or replaces it with `release`.

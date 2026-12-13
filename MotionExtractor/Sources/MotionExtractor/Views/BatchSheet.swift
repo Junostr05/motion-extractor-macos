@@ -27,6 +27,7 @@ struct BatchSheet: View {
                     .disabled(batch.items.isEmpty || batch.isRunning)
                 Spacer()
                 Button("Format…") { showFormat.toggle() }
+                    .help("Codec, quality, size and sound for every video in this batch")
                     .disabled(batch.isRunning)
                     .popover(isPresented: $showFormat) {
                         Form { FormatControls(options: $model.exportOptions) }

@@ -59,6 +59,12 @@ private func variants() -> [String: EffectSettings] {
     #expect(AppUpdate.isNewer("9.0.2_1", than: "9.0.2"))
 }
 
+@Test func cleansUpWhatHomebrewUpgraded() {
+    let log = ["==> Upgrading 1 requested outdated package:", "ffmpeg 9.0.2_1 -> 9.1", "==> Upgrading 1 dependency:",
+               "dav1d 1.5.4 -> 1.5.5", "  openimageio 3.2.2.0 -> 3.2.3.0 (4.9MB)", "==> Pouring ffmpeg--9.1.arm64.bottle.tar.gz"]
+    #expect(FFmpegTool.upgradedFormulae(in: log, requested: "ffmpeg") == ["dav1d", "ffmpeg", "openimageio"])
+}
+
 @Test func readsMediaInfo() throws {
     let log = """
     Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'a.mov':
