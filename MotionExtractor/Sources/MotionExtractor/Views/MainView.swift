@@ -103,6 +103,7 @@ struct MainView: View {
             .disabled(!model.canExport)
             .help("Save as video, GIF or still image (⌘E)")
         }
+        ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
             Button { model.showInspector.toggle() } label: { Label("Inspector", systemImage: "sidebar.trailing") }
                 .help("Show or hide the effect settings (⌥⌘I)")
