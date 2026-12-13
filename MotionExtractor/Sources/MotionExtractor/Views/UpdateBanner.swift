@@ -26,7 +26,7 @@ struct UpdateBanner: View {
                 }
             }
             if let release = updates.ffmpegUpdate, !hidden.contains("ffmpeg") {
-                row(Text("FFmpeg \(release.version) is available.")) {
+                row(Text("FFmpeg \(release.displayVersion) is available.")) {
                     if case .installingFFmpeg(let fraction) = updates.activity {
                         ProgressView(value: fraction).frame(width: 120)
                     } else if case .upgradingFFmpeg(let line) = updates.activity {

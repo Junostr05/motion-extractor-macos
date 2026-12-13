@@ -74,7 +74,7 @@ private struct UpdateSettings: View {
                         if !updates.isFFmpegReady {
                             Button("Download") { Task { await updates.installFFmpeg() } }.disabled(updates.isBusy)
                         } else if let release = updates.ffmpegUpdate {
-                            Button("Update to \(release.version)") { Task { await updates.installFFmpeg() } }
+                            Button("Update to \(release.displayVersion)") { Task { await updates.installFFmpeg() } }
                                 .disabled(updates.isBusy || busy)
                                 .help(updates.ffmpegHint)
                         }

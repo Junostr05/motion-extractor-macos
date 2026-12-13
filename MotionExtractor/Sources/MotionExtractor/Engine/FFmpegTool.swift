@@ -138,6 +138,8 @@ enum FFmpegTool {
         let version: String
         /// Download for the managed copy; nil when Homebrew does the installing.
         var url: URL?
+        /// Without Homebrew's packaging revision ("9.1_1" → "9.1").
+        var displayVersion: String { String(version.prefix { $0 != "_" }) }
     }
 
     enum InstallError: LocalizedError {
