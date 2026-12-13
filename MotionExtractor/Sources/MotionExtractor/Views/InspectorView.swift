@@ -59,12 +59,12 @@ struct InspectorView: View {
         if effect.hasBlendNode {
             ValueSlider(title: "Strength", value: $model.settings.overlayOpacity, range: 0.1...1,
                         fallback: 1, format: percent,
-                        help: "How much of the effect is mixed over the picture")
+                        help: "How much of the effect is applied. Below 100 % the picture shows through")
         }
         if effect.usesBlur {
             ValueSlider(title: "Glow Size", value: $model.settings.blurSigma, range: 1...30, step: 1,
                         fallback: 5, format: { "\(Int($0))" },
-                        help: "Radius of the blur that creates the glow")
+                        help: "Width of the glow. Larger values suit large or fast objects")
             ValueSlider(title: "Glow Smoothness",
                         value: Binding(get: { Double(model.settings.blurSteps) },
                                        set: { model.settings.blurSteps = Int($0) }),
@@ -97,9 +97,9 @@ struct InspectorView: View {
         }
         if effect.supportsEdgeThresholds {
             ValueSlider(title: "Fine Edges", value: $model.settings.edgeLow, range: 0...0.6, fallback: 0.078,
-                        format: three, help: "Lower values keep more faint lines")
+                        format: three, help: "Lower values keep more faint lines. Edges effect only")
             ValueSlider(title: "Strong Edges", value: $model.settings.edgeHigh, range: 0...1, fallback: 0.196,
-                        format: three, help: "Lines above this value are always drawn")
+                        format: three, help: "Lines above this strength are always drawn. Edges effect only")
         }
         if effect.usesBlendMode {
             PullDown(title: "Blend Mode", selection: $model.settings.blendMode, options: BlendMode.allCases,
@@ -115,19 +115,19 @@ struct InspectorView: View {
     @ViewBuilder
     private var adjustControls: some View {
         ValueSlider(title: "Motion Boost", value: $model.settings.motionGain, range: 0.25...4, fallback: 1,
-                    format: { two($0) + " ×" }, help: "Amplifies weak movement so it becomes visible")
+                    format: { two($0) + " ×" }, help: "Amplifies the result. Use it when movement is barely visible")
         if effect.supportsNoiseFloor {
             ValueSlider(title: "Ignore Below", value: $model.settings.noiseFloor, range: 0...80, step: 1, fallback: 0,
                         format: { "\(Int($0))" },
                         help: "Hides changes darker than this. Removes flicker in still areas")
         }
         ValueSlider(title: "Gamma", value: $model.settings.gamma, range: 0.3...2.5, fallback: 1, format: two,
-                    help: "Brightens or darkens the mid-tones of the result")
+                    help: "Brightens or darkens mid-tones, after the effect")
         ValueSlider(title: "Contrast", value: $model.settings.contrast, range: 0.3...2.5, fallback: 1, format: two,
-                    help: "Difference between dark and bright in the result")
+                    help: "Makes faint results stand out, after the effect")
         ValueSlider(title: "Saturation", value: $model.settings.saturation, range: 0...3, fallback: 1, format: two,
-                    help: "Colour intensity of the result; 0 is black and white")
+                    help: "Colour intensity after the effect; 0 is black and white")
         ValueSlider(title: "Hue", value: $model.settings.tintHue, range: -180...180, step: 1, fallback: 0,
-                    format: { "\(Int($0))°" }, help: "Rotates all colours of the result")
+                    format: { "\(Int($0))°" }, help: "Shifts all colours after the effect, to tint the motion")
     }
 }

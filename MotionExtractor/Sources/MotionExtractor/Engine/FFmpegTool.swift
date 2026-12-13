@@ -52,7 +52,7 @@ enum FFmpegTool {
         for path in systemPaths {
             if let found = inspect(URL(fileURLWithPath: path)) {
                 // Never keep a second copy that nothing uses.
-                try? FileManager.default.removeItem(at: directory)
+                try? FileManager.default.removeItem(at: directory.deletingLastPathComponent())
                 return found
             }
         }

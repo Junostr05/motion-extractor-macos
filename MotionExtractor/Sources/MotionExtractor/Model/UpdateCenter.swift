@@ -47,7 +47,7 @@ final class UpdateCenter {
     }
 
     var ffmpegHint: String {
-        if case .homebrew(let formula, _) = ffmpeg?.source { return L("Runs “brew upgrade \(formula)”") }
+        if case .homebrew(let formula, _) = ffmpeg?.source { return L("Runs “brew upgrade \(formula)”. Homebrew may update related packages too") }
         return L("Downloads the new version and replaces the old one")
     }
 

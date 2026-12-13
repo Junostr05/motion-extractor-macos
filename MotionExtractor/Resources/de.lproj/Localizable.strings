@@ -16,7 +16,6 @@
 "Addition" = "Addieren";
 "Adjustment" = "Anpassung";
 "After" = "Nachher";
-"Amplifies weak movement so it becomes visible" = "Verstärkt schwache Bewegung, damit sie sichtbar wird";
 "Apply this look to many videos at once (⌘B)" = "Diesen Look auf viele Videos anwenden (⌘B)";
 "Apply this saved look. Right-click to delete it." = "Gespeicherten Look anwenden. Rechtsklick zum Löschen.";
 "Asks GitHub and the FFmpeg server for the newest versions" = "Fragt GitHub und den FFmpeg-Server nach den neuesten Versionen";
@@ -31,7 +30,6 @@
 "Blend Mode" = "Mischmodus";
 "Blur passes. Lower values render faster but look blockier" = "Weichzeichner-Durchläufe. Weniger rechnet schneller, wirkt aber kantiger";
 "Bright objects leave long-exposure streaks" = "Helle Objekte ziehen Langzeitbelichtungs-Spuren";
-"Brightens or darkens the mid-tones of the result" = "Hellt die Mitteltöne des Ergebnisses auf oder ab";
 "Cancel" = "Abbrechen";
 "Canny" = "Canny";
 "Check Now" = "Jetzt prüfen";
@@ -50,7 +48,6 @@
 "Close Video" = "Video schließen";
 "Codec" = "Codec";
 "Colour" = "Farbe";
-"Colour intensity of the result; 0 is black and white" = "Farbintensität des Ergebnisses; 0 ist schwarzweiß";
 "Colour keeps the hues, Wires draws white lines, Canny thin outlines" = "Farbe behält Farbtöne, Linien zeichnet weiße Striche, Canny dünne Umrisse";
 "Colour shows how much is moving" = "Farbe zeigt, wie viel sich bewegt";
 "Colours used from no movement to strong movement" = "Farben von keiner bis zu starker Bewegung";
@@ -65,7 +62,6 @@
 "Decides where the file plays and how large it gets" = "Bestimmt, wo die Datei läuft und wie groß sie wird";
 "Delete" = "Löschen";
 "Difference" = "Differenz";
-"Difference between dark and bright in the result" = "Abstand zwischen Dunkel und Hell im Ergebnis";
 "Don’t check" = "Nicht prüfen";
 "Download" = "Laden";
 "Download and Continue" = "Laden und fortfahren";
@@ -124,7 +120,6 @@
 "Higher means larger files. Lossless is exact only with H.264 — plays everywhere" = "Höher bedeutet größere Dateien. Verlustfrei ist nur „H.264 – läuft überall“ exakt";
 "How far the stabiliser looks for camera movement. Larger for stronger shake" = "Suchweite für Kamerabewegung. Größer bei stärkerem Wackeln";
 "How many frames apart are compared. Raise it for slow movement" = "Abstand der verglichenen Bilder. Bei langsamer Bewegung erhöhen";
-"How much of the effect is mixed over the picture" = "Wie stark der Effekt über das Bild gemischt wird";
 "How slowly trails fade. Near 0.999 they last for many seconds" = "Wie langsam Spuren verblassen. Nahe 0,999 bleiben sie viele Sekunden";
 "How the older frame is combined with the current one" = "Wie das ältere Bild mit dem aktuellen verrechnet wird";
 "Hue" = "Farbton";
@@ -143,12 +138,10 @@
 "Light Trails" = "Lichtspuren";
 "Lighten" = "Aufhellen";
 "Line drawing of outlines, not of motion" = "Strichzeichnung der Umrisse, nicht der Bewegung";
-"Lines above this value are always drawn" = "Linien über diesem Wert werden immer gezeichnet";
 "Live Preview" = "Live-Vorschau";
 "Live preview" = "Live-Vorschau";
 "Live preview is off" = "Live-Vorschau ist aus";
 "Lossless" = "Verlustfrei";
-"Lower values keep more faint lines" = "Niedrigere Werte behalten mehr schwache Linien";
 "Medium" = "Mittel";
 "Motion Boost" = "Bewegung verstärken";
 "Motion Extractor" = "Motion Extractor";
@@ -193,7 +186,6 @@
 "Puts every setting of every effect back to its default" = "Setzt alle Einstellungen aller Effekte auf Standard zurück";
 "Quality" = "Qualität";
 "Quit" = "Beenden";
-"Radius of the blur that creates the glow" = "Radius des Weichzeichners, der das Leuchten erzeugt";
 "Reading and rendering videos needs FFmpeg (about 30 MB). It is downloaded once from ffmpeg.martin-riedl.de, checked, and kept in your Library. Without it no video can be opened." = "Zum Lesen und Rechnen von Videos braucht die App FFmpeg (etwa 30 MB). Es wird einmal von ffmpeg.martin-riedl.de geladen, geprüft und in deiner Library abgelegt. Ohne FFmpeg lässt sich kein Video öffnen.";
 "Reading video…" = "Video wird gelesen …";
 "Recent" = "Zuletzt benutzt";
@@ -209,7 +201,6 @@
 "Restart Now" = "Jetzt neu starten";
 "Restore the default value" = "Standardwert wiederherstellen";
 "Reveal hidden motion" = "Verborgene Bewegung sichtbar machen";
-"Rotates all colours of the result" = "Dreht alle Farben des Ergebnisses";
 "Saturation" = "Sättigung";
 "Save" = "Sichern";
 "Save Current Look…" = "Aktuellen Look sichern …";
@@ -286,9 +277,18 @@
 "Downloaded by this app" = "Von dieser App geladen";
 "Already installed (Homebrew)" = "Schon installiert (Homebrew)";
 "Already installed; update it where you got it" = "Schon installiert; dort aktualisieren, wo du es herhast";
-"Runs “brew upgrade %@”" = "Führt „brew upgrade %@“ aus";
 "Downloads the new version and replaces the old one" = "Lädt die neue Version und ersetzt die alte";
 "FFmpeg Comes From" = "Herkunft von FFmpeg";
 "Updating with Homebrew…" = "Wird mit Homebrew aktualisiert …";
 "Homebrew could not update FFmpeg." = "Homebrew konnte FFmpeg nicht aktualisieren.";
 "The brew command was not found." = "Der Befehl brew wurde nicht gefunden.";
+"How much of the effect is applied. Below 100 % the picture shows through" = "Wie stark der Effekt greift. Unter 100 % scheint das Bild durch";
+"Width of the glow. Larger values suit large or fast objects" = "Breite des Leuchtens. Größer passt zu großen oder schnellen Objekten";
+"Brightens or darkens mid-tones, after the effect" = "Hellt Mitteltöne auf oder ab, nach dem Effekt";
+"Makes faint results stand out, after the effect" = "Hebt schwache Ergebnisse hervor, nach dem Effekt";
+"Colour intensity after the effect; 0 is black and white" = "Farbintensität nach dem Effekt; 0 ist schwarzweiß";
+"Shifts all colours after the effect, to tint the motion" = "Verschiebt nach dem Effekt alle Farben, um Bewegung einzufärben";
+"Amplifies the result. Use it when movement is barely visible" = "Verstärkt das Ergebnis. Wenn Bewegung kaum zu sehen ist";
+"Lower values keep more faint lines. Edges effect only" = "Niedriger behält mehr schwache Linien. Nur beim Effekt Kanten";
+"Lines above this strength are always drawn. Edges effect only" = "Stärkere Linien werden immer gezeichnet. Nur beim Effekt Kanten";
+"Runs “brew upgrade %@”. Homebrew may update related packages too" = "Führt „brew upgrade %@“ aus. Homebrew aktualisiert dabei auch abhängige Pakete";
