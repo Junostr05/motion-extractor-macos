@@ -310,16 +310,22 @@ struct SidebarView: View {
     private var qualityPicker: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Quality").font(.callout).foregroundStyle(.secondary)
-            Picker("Quality", selection: $model.quality) {
-                ForEach(Quality.allCases) { Text($0.shortLabel).tag($0) }
+            if model.encoder == .proRes {
+                // ProRes has a fixed profile — show a greyed-out "Lossless" instead of the presets.
+                Picker("Quality", selection: .constant(0)) {
+                    Text("Lossless").tag(0)
+                }
+                .labelsHidden().pickerStyle(.segmented).disabled(true)
+                Text("ProRes uses a fixed lossless profile — the quality preset doesn't apply.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else {
+                Picker("Quality", selection: $model.quality) {
+                    ForEach(Quality.allCases) { Text($0.shortLabel).tag($0) }
+                }
+                .labelsHidden().pickerStyle(.segmented).disabled(model.isRunning)
+                Text("Resolution & frame rate are always preserved.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .disabled(model.isRunning || model.encoder == .proRes)
-            Text(model.encoder == .proRes
-                 ? "ProRes uses a fixed profile; quality preset ignored."
-                 : "Resolution & frame rate are always preserved.")
-                .font(.caption).foregroundStyle(.secondary)
         }
     }
 
