@@ -51,6 +51,14 @@ final class UpdateCenter {
         return L("Downloads the new version and replaces the old one")
     }
 
+    /// False if there is no FFmpeg, also when it was uninstalled while the app was running.
+    func confirmFFmpeg() -> Bool {
+        if let url = ffmpeg?.url, !FileManager.default.isExecutableFile(atPath: url.path) {
+            ffmpeg = FFmpegTool.rescan()
+        }
+        return isFFmpegReady
+    }
+
     /// Looks at what is on this Mac right now (no network).
     func rescan() async {
         ffmpeg = await Task.detached { FFmpegTool.rescan() }.value

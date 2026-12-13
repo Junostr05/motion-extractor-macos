@@ -14,7 +14,11 @@ enum FFmpegTool {
     static var managedURL: URL { directory.appending(path: "ffmpeg") }
 
     /// Where package managers put ffmpeg on an Apple-Silicon Mac.
-    static let systemPaths = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/opt/local/bin/ffmpeg"]
+    /// `MOTION_NO_SYSTEM_FFMPEG` behaves like a Mac without any, to try the download path.
+    static var systemPaths: [String] {
+        ProcessInfo.processInfo.environment["MOTION_NO_SYSTEM_FFMPEG"] != nil
+            ? [] : ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/opt/local/bin/ffmpeg"]
+    }
 
     enum Source: Equatable, Sendable {
         /// Downloaded and owned by this app.

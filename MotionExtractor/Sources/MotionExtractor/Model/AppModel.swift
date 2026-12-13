@@ -161,8 +161,15 @@ final class AppModel {
         }
     }
 
+    /// Offers to download FFmpeg whenever it is needed and missing.
+    func requireFFmpeg() -> Bool {
+        if updates.confirmFFmpeg() { return true }
+        showWelcome = true
+        return false
+    }
+
     func open(_ url: URL) {
-        guard updates.isFFmpegReady else { showWelcome = true; return }
+        guard requireFFmpeg() else { return }
         loadTask?.cancel()
         isLoading = true
         loadTask = Task {
@@ -363,7 +370,7 @@ final class AppModel {
 
     /// Asks where to save, then renders.
     func chooseDestinationAndExport(_ options: ExportOptions) {
-        guard canExport else { return }
+        guard canExport, requireFFmpeg() else { return }
         let panel = NSSavePanel()
         panel.nameFieldStringValue = suggestedName(options.kind)
         // Start where the last export went, otherwise next to the source video.

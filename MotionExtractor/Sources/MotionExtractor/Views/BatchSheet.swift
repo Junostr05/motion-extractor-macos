@@ -56,7 +56,10 @@ struct BatchSheet: View {
                 if batch.isRunning {
                     Button("Stop") { batch.cancel() }
                 } else {
-                    Button("Start") { batch.start(effect: model.effect, settings: model.settings, options: model.exportOptions) }
+                    Button("Start") {
+                        guard model.updates.confirmFFmpeg() else { dismiss(); model.showWelcome = true; return }
+                        batch.start(effect: model.effect, settings: model.settings, options: model.exportOptions)
+                    }
                         .keyboardShortcut(.defaultAction)
                         .disabled(batch.outputDirectory == nil || batch.pendingCount == 0 || !model.updates.isFFmpegReady)
                         .help("Needs at least one video and a folder")
