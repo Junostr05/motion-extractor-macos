@@ -163,7 +163,6 @@
 "Negation" = "Negation";
 "Neutral Grey" = "Neutralgrau";
 "Never Fade" = "Nie verblassen";
-"New versions of the app and FFmpeg are downloaded and installed at startup. An app update takes effect after a restart." = "Neue Versionen der App und von FFmpeg werden beim Start geladen und installiert. Ein App-Update wirkt nach einem Neustart.";
 "No folder chosen" = "Kein Ordner gewählt";
 "No videos yet" = "Noch keine Videos";
 "Noise Reduction" = "Rauschminderung";
@@ -282,3 +281,14 @@
 "What’s New" = "Neuerungen";
 "Wires" = "Linien";
 "“%@” has no video track that FFmpeg can read." = "„%@“ enthält keine Videospur, die FFmpeg lesen kann.";
+"New versions are installed at startup, without asking again. FFmpeg from Homebrew is updated with “brew upgrade”. An app update takes effect after a restart." = "Neue Versionen werden beim Start ohne Rückfrage installiert. FFmpeg aus Homebrew wird mit „brew upgrade“ aktualisiert. Ein App-Update wirkt nach einem Neustart.";
+"Found FFmpeg %@ – it will be used, nothing is downloaded." = "FFmpeg %@ gefunden – es wird benutzt, nichts wird geladen.";
+"Downloaded by this app" = "Von dieser App geladen";
+"Already installed (Homebrew)" = "Schon installiert (Homebrew)";
+"Already installed; update it where you got it" = "Schon installiert; dort aktualisieren, wo du es herhast";
+"Runs “brew upgrade %@”" = "Führt „brew upgrade %@“ aus";
+"Downloads the new version and replaces the old one" = "Lädt die neue Version und ersetzt die alte";
+"FFmpeg Comes From" = "Herkunft von FFmpeg";
+"Updating with Homebrew…" = "Wird mit Homebrew aktualisiert …";
+"Homebrew could not update FFmpeg." = "Homebrew konnte FFmpeg nicht aktualisieren.";
+"The brew command was not found." = "Der Befehl brew wurde nicht gefunden.";

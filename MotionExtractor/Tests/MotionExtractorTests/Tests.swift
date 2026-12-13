@@ -47,6 +47,18 @@ private func variants() -> [String: EffectSettings] {
     #expect(FFmpegTool.parseVersion("ffmpeg version 9.0.2-https://www.martin-riedl.de Copyright") == "9.0.2")
 }
 
+@Test func recognisesWhereFFmpegComesFrom() throws {
+    #expect(FFmpegTool.source(of: FFmpegTool.managedURL) == .managed)
+    #expect(FFmpegTool.source(of: URL(fileURLWithPath: "/opt/homebrew/Cellar/ffmpeg/9.0.2_1/bin/ffmpeg")) == .homebrew(formula: "ffmpeg", keg: "9.0.2_1"))
+    #expect(FFmpegTool.source(of: URL(fileURLWithPath: "/opt/local/bin/ffmpeg")) == .other)
+    #expect(FFmpegTool.inspect(URL(fileURLWithPath: "/bin/echo")) == nil)
+    let formula = try FFmpegTool.parseFormula(Data(#"{"versions":{"stable":"9.1"},"revision":1}"#.utf8))
+    #expect(formula.version == "9.1_1")
+    #expect(AppUpdate.isNewer("9.1_1", than: "9.0.2_1"))
+    #expect(!AppUpdate.isNewer("9.0.2_1", than: "9.0.2_1"))
+    #expect(AppUpdate.isNewer("9.0.2_1", than: "9.0.2"))
+}
+
 @Test func readsMediaInfo() throws {
     let log = """
     Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'a.mov':

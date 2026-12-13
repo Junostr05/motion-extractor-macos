@@ -70,18 +70,30 @@ private struct UpdateSettings: View {
                 }
                 LabeledContent("FFmpeg") {
                     HStack {
-                        Text(updates.ffmpegVersion ?? L("Not installed"))
+                        Text(updates.ffmpeg?.version ?? L("Not installed"))
                         if !updates.isFFmpegReady {
                             Button("Download") { Task { await updates.installFFmpeg() } }.disabled(updates.isBusy)
                         } else if let release = updates.ffmpegUpdate {
                             Button("Update to \(release.version)") { Task { await updates.installFFmpeg() } }
                                 .disabled(updates.isBusy || busy)
+                                .help(updates.ffmpegHint)
                         }
                     }
+                }
+                if let ffmpeg = updates.ffmpeg {
+                    LabeledContent("FFmpeg Comes From") {
+                        Text(updates.ffmpegOrigin).foregroundStyle(.secondary)
+                    }
+                    .help(ffmpeg.url.path)
                 }
                 switch updates.activity {
                 case .installingApp(let fraction), .installingFFmpeg(let fraction):
                     ProgressView(value: fraction) { Text("Downloading…") }
+                case .upgradingFFmpeg(let line):
+                    HStack {
+                        ProgressView().controlSize(.small)
+                        Text(line.isEmpty ? L("Updating with Homebrew…") : line).font(.caption).lineLimit(2)
+                    }
                 default:
                     EmptyView()
                 }
@@ -107,7 +119,7 @@ private struct UpdateSettings: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: 440)
-        .task { await updates.readInstalledVersion() }
+        .frame(height: 480)
+        .task { await updates.rescan() }
     }
 }

@@ -105,6 +105,7 @@ private struct EmptyCanvas: View {
         } description: {
             Text("Drop a video here. Everything that stands still disappears — only movement remains.")
         } actions: {
+            VStack(spacing: 10) {
             if model.updates.isFFmpegReady {
                 Button("Open Video…") { model.chooseInput() }
                     .buttonStyle(.glassProminent)
@@ -116,6 +117,7 @@ private struct EmptyCanvas: View {
                     .controlSize(.large)
                 Text("Motion Extractor needs FFmpeg to read videos.")
                     .font(.callout).foregroundStyle(.secondary)
+            }
             }
         }
     }

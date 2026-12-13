@@ -314,9 +314,12 @@ final class AppModel {
             await withTaskGroup(of: (EffectMode, NSImage?).self) { group in
                 for effect in EffectMode.allCases {
                     group.addTask {
-                        let settings = EffectSettings.default
+                        // Exaggerated so that movement is still readable at thumbnail size.
+                        var settings = EffectSettings.default
+                        settings.frameShift = 6
+                        settings.motionGain = 2
                         let spec = effect.spec(settings, previewWidth: 192)
-                        return (effect, await Stills.effect(input, spec: spec, time: time, fps: info.fps, lead: 3))
+                        return (effect, await Stills.effect(input, spec: spec, time: time, fps: info.fps, lead: settings.windowFrames))
                     }
                 }
                 for await (effect, image) in group where !Task.isCancelled {

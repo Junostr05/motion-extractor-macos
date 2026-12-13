@@ -29,9 +29,13 @@ struct UpdateBanner: View {
                 row(Text("FFmpeg \(release.version) is available.")) {
                     if case .installingFFmpeg(let fraction) = updates.activity {
                         ProgressView(value: fraction).frame(width: 120)
+                    } else if case .upgradingFFmpeg(let line) = updates.activity {
+                        Text(line).font(.caption).foregroundStyle(.secondary).lineLimit(1).frame(maxWidth: 220)
+                        ProgressView().controlSize(.small)
                     } else {
                         Button("Update") { Task { await updates.installFFmpeg() } }
                             .disabled(model.isExporting || model.batch.isRunning)
+                            .help(updates.ffmpegHint)
                         close("ffmpeg")
                     }
                 }

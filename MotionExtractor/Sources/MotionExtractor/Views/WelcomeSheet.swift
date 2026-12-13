@@ -24,8 +24,10 @@ struct WelcomeSheet: View {
             GroupBox {
                 VStack(alignment: .leading, spacing: 6) {
                     Label("Video engine FFmpeg", systemImage: "film").font(.headline)
-                    if updates.isFFmpegReady {
-                        Label("Installed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    if let ffmpeg = updates.ffmpeg {
+                        Label("Found FFmpeg \(ffmpeg.version) – it will be used, nothing is downloaded.", systemImage: "checkmark.circle.fill")
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(updates.ffmpegOrigin).font(.caption).foregroundStyle(.secondary)
                     } else {
                         Text("Reading and rendering videos needs FFmpeg (about 30 MB). It is downloaded once from ffmpeg.martin-riedl.de, checked, and kept in your Library. Without it no video can be opened.")
                             .fixedSize(horizontal: false, vertical: true)
@@ -110,7 +112,7 @@ struct UpdatePolicyPicker: View {
         case .notify:
             return "At each start the app asks GitHub and the FFmpeg server for the newest versions. You decide whether to install. No personal data is sent."
         case .automatic:
-            return "New versions of the app and FFmpeg are downloaded and installed at startup. An app update takes effect after a restart."
+            return "New versions are installed at startup, without asking again. FFmpeg from Homebrew is updated with “brew upgrade”. An app update takes effect after a restart."
         case .off:
             return "Nothing goes online at startup. You will not learn about fixes unless you choose “Check for Updates…” in the app menu."
         }

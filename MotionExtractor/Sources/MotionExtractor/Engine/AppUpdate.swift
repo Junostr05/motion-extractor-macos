@@ -44,7 +44,7 @@ enum AppUpdate {
 
     /// Numeric comparison: "1.10" is newer than "1.9", "2.0" equals "2".
     static func isNewer(_ candidate: String, than current: String) -> Bool {
-        func parts(_ s: String) -> [Int] { s.split(separator: ".").map { Int($0.prefix(while: \.isNumber)) ?? 0 } }
+        func parts(_ s: String) -> [Int] { s.split(whereSeparator: { $0 == "." || $0 == "_" }).map { Int($0.prefix(while: \.isNumber)) ?? 0 } }
         let a = parts(candidate), b = parts(current)
         for i in 0..<max(a.count, b.count) {
             let x = i < a.count ? a[i] : 0, y = i < b.count ? b[i] : 0
