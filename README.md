@@ -16,7 +16,7 @@ only the motion remains. Based on the techniques in
 
 ## First start
 
-The app asks two things before anything goes online:
+Before anything goes online, the app asks for:
 
 - **FFmpeg.** If a usable FFmpeg is already installed (for example with Homebrew), the app uses it and downloads
   nothing. Otherwise it downloads a static Apple Silicon build from
@@ -24,6 +24,8 @@ The app asks two things before anything goes online:
   signature, and keeps it in `~/Library/Application Support/MotionExtractor`.
 - **Updates.** *Check and tell me*, *check and install automatically*, or *don't check*. With "don't check",
   nothing goes online at startup; **Motion Extractor → Check for Updates…** still works.
+- **Preview resolution.** 480p, 720p or 1080p for the live preview, with a recommendation for your Mac's chip.
+  Exports are not affected. Everything can be changed later under **Settings** (bottom of the sidebar, or ⌘,).
 
 Updates come from the GitHub releases of this project. FFmpeg is updated the way it was installed:
 `brew upgrade` for Homebrew (which may update related packages too), or a fresh verified download for the app's
