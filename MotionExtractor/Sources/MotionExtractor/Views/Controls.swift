@@ -34,6 +34,7 @@ struct ValueSlider: View {
             if let caption { Caption(caption) }
         }
         .help(help)
+        .helpCard(title, help)
         .accessibilityElement(children: .contain)
     }
 }
@@ -60,6 +61,7 @@ struct PullDown<Value: Hashable & Identifiable>: View {
             .fixedSize()
         }
         .help(help)
+        .helpCard(title, help)
     }
 }
 

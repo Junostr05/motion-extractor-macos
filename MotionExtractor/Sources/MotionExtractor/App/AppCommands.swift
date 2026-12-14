@@ -46,7 +46,8 @@ struct AppCommands: Commands {
         SidebarCommands()
 
         CommandGroup(replacing: .help) {
-            Button("Motion Extractor Tour") { model.showTour = true }
+            Button("Motion Extractor Tour") { model.startTour() }
+            Toggle("Explain on Hover", isOn: $model.helpMode)
         }
 
         CommandGroup(after: .sidebar) {

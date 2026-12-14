@@ -132,12 +132,46 @@ private func variants() -> [String: EffectSettings] {
 @Test @MainActor func languageComesFirst() throws {
     let defaults = try #require(UserDefaults(suiteName: "test.\(UUID().uuidString)"))
     let fresh = AppModel(defaults: defaults)
-    #expect(fresh.showLanguage && !fresh.showWelcome && !fresh.showTour)
+    #expect(fresh.showLanguage && !fresh.showWelcome && fresh.tourStep == nil)
     fresh.chooseLanguage(AppLanguage.current)
     #expect(!fresh.showLanguage && defaults.stringArray(forKey: "AppleLanguages") == [AppLanguage.current.rawValue])
     fresh.continueFirstStart()
     #expect(fresh.showWelcome, "setup follows the language")
     #expect(!AppModel(defaults: defaults).showLanguage, "asked only once")
+}
+
+@Test @MainActor func tourWalksThroughEveryStepAndIsSeenOnce() async throws {
+    let defaults = try #require(UserDefaults(suiteName: "test.\(UUID().uuidString)"))
+    let model = AppModel(defaults: defaults)
+    model.startTour()
+    #expect(model.tourStep == .intro && model.showTourPages)
+    var step = TourStep.intro
+    while let next = step.next {
+        model.goToTourStep(next)
+        for _ in 0..<100 where model.tourStep != next { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(model.tourStep == next)
+        step = next
+    }
+    model.finishTour()
+    #expect(model.tourStep == nil && defaults.integer(forKey: Pref.tourSeen) == TourStep.version)
+}
+
+@Test @MainActor func helpBubblesFollowThePointerOnlyInHelpMode() async throws {
+    let model = AppModel(defaults: try #require(UserDefaults(suiteName: "test.\(UUID().uuidString)")))
+    let first = UUID(), second = UUID()
+    model.hoverHelp(first, inside: true)
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(model.helpCard == nil)
+    model.helpMode = true
+    model.hoverHelp(first, inside: true)
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(model.helpCard == first)
+    model.hoverHelp(second, inside: true)
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(model.helpCard == second)
+    model.hoverHelp(second, inside: false)
+    try await Task.sleep(for: .milliseconds(700))
+    #expect(model.helpCard == nil)
 }
 
 @Test func parsesProgress() {

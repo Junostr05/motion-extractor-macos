@@ -5,12 +5,29 @@ struct SidebarView: View {
     @Bindable var model: AppModel
     @State private var presetName = ""
     @State private var namingPreset = false
+    @State private var showEffectGuide = false
 
     var body: some View {
         List(selection: Binding<EffectMode?>(get: { model.effect }, set: { if let value = $0 { model.effect = value } })) {
-            Section("Effects") {
+            Section {
                 ForEach(EffectMode.allCases) { effect in
                     row(effect).tag(effect)
+                }
+            } header: {
+                HStack(spacing: 6) {
+                    Text("Effects")
+                    Button { showEffectGuide = true } label: { Image(systemName: "info.circle") }
+                        .buttonStyle(.borderless)
+                        .help("What each effect does")
+                        .accessibilityLabel(Text("What each effect does"))
+                        .popover(isPresented: $showEffectGuide, arrowEdge: .trailing) {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text("The effects").font(.headline)
+                                EffectGuide()
+                            }
+                            .padding(18)
+                            .frame(width: 660)
+                        }
                 }
             }
             Section("Presets") {
@@ -35,7 +52,15 @@ struct SidebarView: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
                 .help("Keep the effect and all its settings under a name")
+                .coachMark(.presets, model, arrow: .trailing)
             }
+        }
+        // Popovers cannot hang on a list's section header, so this one gets its own anchor.
+        .overlay(alignment: .topTrailing) {
+            Color.clear.frame(width: 1, height: 1)
+                .padding(.top, 90)
+                .coachMark(.effectList, model, arrow: .trailing)
+                .allowsHitTesting(false)
         }
         .safeAreaInset(edge: .bottom) {
             HStack(spacing: 8) {
@@ -46,6 +71,17 @@ struct SidebarView: View {
                 }
                 .buttonStyle(.plain)
                 .help("Preview, updates and FFmpeg (⌘,)")
+                .coachMark(.settingsButton, model, arrow: .bottom)
+
+                Button { model.helpMode.toggle() } label: {
+                    Image(systemName: model.helpMode ? "questionmark.circle.fill" : "questionmark.circle")
+                        .font(.body)
+                        .foregroundStyle(model.helpMode ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                }
+                .buttonStyle(.borderless)
+                .help("Explain on hover: point at anything to learn what it does")
+                .accessibilityLabel(Text("Explain on hover"))
+                .coachMark(.helpButton, model, arrow: .bottom)
 
                 Text(verbatim: "v\(model.updates.appVersion)")
                     .font(.caption)
@@ -85,6 +121,7 @@ struct SidebarView: View {
         }
         .padding(.vertical, 2)
         .help(effect.summary)
+        .helpCard(LocalizedStringKey(effect.title), effect.tourText, arrow: .trailing)
         .accessibilityHint(effect.summary)
     }
 }

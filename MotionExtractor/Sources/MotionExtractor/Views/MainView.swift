@@ -5,9 +5,10 @@ struct MainView: View {
     @Bindable var model: AppModel
     @Environment(\.undoManager) private var undoManager
     @State private var dropTargeted = false
+    @State private var columns = NavigationSplitViewVisibility.automatic
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             SidebarView(model: model)
                 .navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 320)
         } detail: {
@@ -33,9 +34,13 @@ struct MainView: View {
             }
         }
         .sheet(isPresented: $model.showWelcome, onDismiss: model.offerTour) { WelcomeSheet(model: model) }
-        .sheet(isPresented: $model.showTour) { TourSheet(model: model) }
+        .sheet(isPresented: $model.showTourPages) { TourSheet(model: model) }
         .sheet(isPresented: $model.showLanguage, onDismiss: model.continueFirstStart) { LanguageSheet(model: model) }
         .task { model.offerTour() }
+        .environment(model)
+        .onChange(of: model.tourStep) { _, step in
+            if step != nil { columns = .all }
+        }
         .sheet(isPresented: $model.showExportSheet) { ExportSheet(model: model) }
         .sheet(isPresented: $model.showBatch) { BatchSheet(model: model) }
         .alert("Something went wrong", isPresented: Binding(get: { model.alertMessage != nil },
@@ -58,11 +63,14 @@ struct MainView: View {
     private var detail: some View {
         VStack(spacing: 0) {
             UpdateBanner(model: model)
+            if model.helpMode { HelpModeBar(model: model) }
             CanvasView(model: model)
+                .coachMark(.preview, model, arrow: .bottom, anchor: .point(.center))
             if model.export != nil { ExportStatusBar(model: model) }
             if model.input != nil {
                 Divider()
                 TimelineBar(model: model)
+                    .coachMark(.timeline, model, arrow: .bottom)
             }
         }
         .frame(minWidth: 380)
@@ -73,6 +81,7 @@ struct MainView: View {
         ToolbarItem(placement: .navigation) {
             Button { model.chooseInput() } label: { Label("Open", systemImage: "folder") }
                 .help("Open a video (⌘O)")
+                .coachMark(.open, model)
         }
         ToolbarItem(placement: .principal) {
             Picker("Preview Shows", selection: $model.viewMode) {
@@ -83,6 +92,7 @@ struct MainView: View {
             .pickerStyle(.segmented)
             .disabled(model.input == nil)
             .help("Switch between the result, the source and a before/after wipe (⌘1–3)")
+            .coachMark(.viewSwitch, model)
         }
         ToolbarItemGroup(placement: .primaryAction) {
             Button {
@@ -93,9 +103,11 @@ struct MainView: View {
             }
             .disabled(model.input == nil)
             .help("Render 5 s in full resolution from the playhead (⌘R)")
+            .coachMark(.fullPreview, model)
 
             Button { model.showBatch = true } label: { Label("Batch Export", systemImage: "square.stack.3d.up") }
                 .help("Apply this look to many videos at once (⌘B)")
+                .coachMark(.batch, model)
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
@@ -105,11 +117,13 @@ struct MainView: View {
             .buttonStyle(.glassProminent)
             .disabled(!model.canExport)
             .help("Save as video, GIF or still image (⌘E)")
+            .coachMark(.export, model)
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
             Button { model.showInspector.toggle() } label: { Label("Inspector", systemImage: "sidebar.trailing") }
                 .help("Show or hide the effect settings (⌥⌘I)")
+                .coachMark(.inspectorButton, model)
         }
     }
 }

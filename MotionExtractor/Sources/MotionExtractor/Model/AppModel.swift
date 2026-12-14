@@ -86,7 +86,17 @@ final class AppModel {
     var showExportSheet = false
     var showBatch = false
     var showWelcome = false
-    var showTour = false
+    /// Where the guided tour is; nil while it is not running.
+    private(set) var tourStep: TourStep?
+    @ObservationIgnored private var tourTask: Task<Void, Never>?
+    /// While on, pointing at a control explains it.
+    var helpMode = false {
+        didSet {
+            if helpMode { showInspector = true } else { hoverTask?.cancel(); helpCard = nil }
+        }
+    }
+    private(set) var helpCard: UUID?
+    @ObservationIgnored private var hoverTask: Task<Void, Never>?
     var showLanguage = false
     @ObservationIgnored private var restarting = false
     var showInspector = true {
@@ -172,16 +182,73 @@ final class AppModel {
 
     // MARK: - Tour
 
+    /// The bundled clip shown during the tour when no video is open, so there is something to point at.
+    private static var sampleClip: URL? { Bundle.main.url(forResource: "sample", withExtension: "mp4") }
+
+    var showTourPages: Bool {
+        get { tourStep?.isPage == true }
+        set { if !newValue, tourStep?.isPage == true { finishTour() } }
+    }
+
     /// Shows the tour once: after installing, or after the first start following an update.
     func offerTour() {
-        if !showWelcome, !showLanguage, !restarting, defaults.integer(forKey: Pref.tourSeen) < TourSheet.version {
-            showTour = true
+        if !showWelcome, !showLanguage, !restarting, tourStep == nil,
+           defaults.integer(forKey: Pref.tourSeen) < TourStep.version {
+            startTour()
         }
     }
 
+    /// The pointer entered or left something that can explain itself.
+    func hoverHelp(_ id: UUID, inside: Bool) {
+        guard helpMode, tourStep == nil else { return }
+        hoverTask?.cancel()
+        hoverTask = Task {
+            if inside {
+                // A short rest before opening, and time for the previous bubble to close.
+                if helpCard != id { helpCard = nil }
+                try? await Task.sleep(for: .milliseconds(250))
+                if !Task.isCancelled { helpCard = id }
+            } else {
+                try? await Task.sleep(for: .milliseconds(400))
+                if !Task.isCancelled, helpCard == id { helpCard = nil }
+            }
+        }
+    }
+
+    func dismissHelp(_ id: UUID) {
+        if helpCard == id { helpCard = nil }
+    }
+
+    func startTour() {
+        helpMode = false
+        tourStep = .intro
+    }
+
+    /// Moves to another step; a short pause lets the previous bubble close first.
+    func goToTourStep(_ step: TourStep) {
+        guard let current = tourStep else { return }
+        if current.isPage && step.isPage { tourStep = step; return }
+        if !step.isPage { prepareForBubbles() }
+        tourStep = nil
+        tourTask?.cancel()
+        tourTask = Task {
+            try? await Task.sleep(for: .milliseconds(current.isPage ? 500 : 250))
+            if !Task.isCancelled { tourStep = step }
+        }
+    }
+
+    /// Makes sure everything the bubbles point at is on screen.
+    private func prepareForBubbles() {
+        showInspector = true
+        viewMode = .effect
+        if input == nil, !isLoading, updates.isFFmpegReady, let sample = Self.sampleClip { open(sample, remember: false) }
+    }
+
     func finishTour() {
-        defaults.set(TourSheet.version, forKey: Pref.tourSeen)
-        showTour = false
+        tourTask?.cancel()
+        defaults.set(TourStep.version, forKey: Pref.tourSeen)
+        tourStep = nil
+        if input != nil, input == Self.sampleClip { close() }
     }
 
     // MARK: - Loading
@@ -213,7 +280,7 @@ final class AppModel {
         return false
     }
 
-    func open(_ url: URL) {
+    func open(_ url: URL, remember: Bool = true) {
         guard requireFFmpeg() else { return }
         loadTask?.cancel()
         isLoading = true
@@ -229,7 +296,7 @@ final class AppModel {
                 trimEnd = info.duration
                 playhead = info.duration * 0.25
                 isLoading = false
-                NSDocumentController.shared.noteNewRecentDocumentURL(url)
+                if remember { NSDocumentController.shared.noteNewRecentDocumentURL(url) }
                 refresh()
                 refreshThumbnails()
                 await loadFilmstrip(url, info: info)

@@ -33,8 +33,9 @@ own copy.
 
 ## Using it
 
-On the first start a short tour explains every effect, button and setting. Skip it if you like; it stays
-available under **Help → Motion Extractor Tour**.
+On the first start you choose a language (English or German), then a short tour points at every control.
+Skip it if you like; it stays available under **Help → Motion Extractor Tour**. The **?** next to Settings
+turns on help mode: point at anything to have it explained. The **ⓘ** next to Effects shows what each effect does.
 
 - **Open** a video (⌘O) or drop it onto the window.
 - **Pick an effect** in the sidebar. Every effect shows a thumbnail of your video.

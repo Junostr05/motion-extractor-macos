@@ -25,7 +25,7 @@ cp "$BIN" "$APP/Contents/MacOS/MotionExtractor"
 strip -x "$APP/Contents/MacOS/MotionExtractor"
 sed "s/@VERSION@/$VERSION/g" Info.plist.in > "$APP/Contents/Info.plist"
 cp -R Resources/en.lproj Resources/de.lproj "$APP/Contents/Resources/"
-cp Resources/Tour/*.png "$APP/Contents/Resources/"
+cp Resources/Tour/*.png Resources/Tour/sample.mp4 "$APP/Contents/Resources/"
 
 echo "==> Compiling the icon"
 ICON_OUT="$(mktemp -d)"

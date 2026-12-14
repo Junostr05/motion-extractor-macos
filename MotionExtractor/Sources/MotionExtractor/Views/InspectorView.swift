@@ -16,10 +16,14 @@ struct InspectorView: View {
                     Text(effect.title).font(.headline)
                     Text(effect.summary).font(.caption).foregroundStyle(.secondary)
                 }
+                .coachMark(.effectSettings, model, arrow: .leading, anchor: .point(.leading))
             }
 
-            Section("Fine Tuning", isExpanded: $showAdjust) {
+            Section(isExpanded: $showAdjust) {
                 adjustControls
+            } header: {
+                Text("Fine Tuning")
+                    .coachMark(.fineTuning, model, arrow: .leading, anchor: .point(.leading))
             }
 
             Section {
@@ -28,6 +32,7 @@ struct InspectorView: View {
                     Caption("Holds the background still. For hand-held videos")
                 }
                 .help("Locks the camera before the effect; not shown in Compare")
+                    .helpCard("Reduce Camera Shake", "Locks the camera before the effect; not shown in Compare")
                 ValueSlider(title: "Smooth Image Noise", value: $model.settings.denoise, range: 0...12, step: 1,
                             fallback: 0, format: { $0 < 0.5 ? L("Off") : "\(Int($0))" },
                             help: "Removes grain before the effect. Higher values also soften detail",
@@ -37,6 +42,7 @@ struct InspectorView: View {
                     Text("Clean Up Original")
                     Text("Applied before the effect, in preview and export").font(.caption).foregroundStyle(.secondary)
                 }
+                .coachMark(.cleanUp, model, arrow: .leading, anchor: .point(.leading))
             }
 
             Section {
@@ -44,6 +50,7 @@ struct InspectorView: View {
                     .disabled(model.settings == .default)
                     .frame(maxWidth: .infinity)
                     .help("Puts every setting of every effect back to its default")
+                    .helpCard("Reset All Adjustments", "Puts every setting of every effect back to its default")
             }
         }
         .formStyle(.grouped)
@@ -78,6 +85,7 @@ struct InspectorView: View {
         if effect.usesDecay {
             Toggle("Never Fade", isOn: $model.settings.accumulate)
                 .help("Trails stay until the end of the clip instead of fading")
+                    .helpCard("Never Fade", "Trails stay until the end of the clip instead of fading")
             if !model.settings.accumulate {
                 ValueSlider(title: "Trail Length", value: $model.settings.decay, range: 0.80...0.999,
                             fallback: 0.95, format: three,
@@ -91,6 +99,7 @@ struct InspectorView: View {
         if effect.supportsPaletteInvert {
             Toggle("Invert Colours", isOn: $model.settings.paletteInvert)
                 .help("Swaps which end of the palette means strong movement")
+                    .helpCard("Invert Colours", "Swaps which end of the palette means strong movement")
         }
         if effect.usesEdgeMode {
             Picker("Style", selection: $model.settings.edgeMode) {
@@ -98,6 +107,7 @@ struct InspectorView: View {
             }
             .pickerStyle(.segmented)
             .help("Colour keeps the hues, Wires draws white lines, Canny thin outlines")
+                    .helpCard("Style", "Colour keeps the hues, Wires draws white lines, Canny thin outlines")
         }
         if effect.supportsEdgeThresholds {
             ValueSlider(title: "Fine Edges", value: $model.settings.edgeLow, range: 0...0.6, fallback: 0.078,
