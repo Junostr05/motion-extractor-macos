@@ -8,6 +8,43 @@ only the motion remains. Based on the techniques in
 
 **Requirements:** a Mac with Apple Silicon (M1 or later) and **macOS 27**. Interface in English and German.
 
+## Effects
+
+The examples were made with the app's own GIF export.
+
+| | Effect | What you see |
+|---|---|---|
+| <img src="docs/effects/original.gif" width="200" alt="Source frame"> | *Your video* | The unchanged picture |
+| <img src="docs/effects/grey.gif" width="200" alt="Neutral Grey (Posy)"> | Neutral Grey (Posy) | Still areas turn grey, movement shows its direction |
+| <img src="docs/effects/black.gif" width="200" alt="Difference"> | Difference | Movement lights up on black |
+| <img src="docs/effects/glow.gif" width="200" alt="Glow"> | Glow | Movement glows on top of itself |
+| <img src="docs/effects/trails.gif" width="200" alt="Light Trails"> | Light Trails | Bright objects leave long-exposure streaks |
+| <img src="docs/effects/decay.gif" width="200" alt="Fading Trails"> | Fading Trails | Movement leaves comet tails |
+| <img src="docs/effects/heat.gif" width="200" alt="Heatmap"> | Heatmap | Colour shows how much is moving |
+| <img src="docs/effects/edge.gif" width="200" alt="Edges"> | Edges | Line drawing of outlines |
+| <img src="docs/effects/blend.gif" width="200" alt="Custom Blend"> | Custom Blend | Any of 13 blend modes between two frames |
+
+## Before and after
+
+Everything that stands still disappears; only what moved remains.
+
+![Before and after comparison with the Neutral Grey effect](docs/screenshots/compare.png)
+
+## Using it
+
+On the first start you choose a language (English or German), then a short tour points at every control.
+Skip it if you like; it stays available under **Help → Motion Extractor Tour**. The **?** next to Settings
+turns on help mode: point at anything to have it explained. The **ⓘ** next to Effects shows what each effect does.
+
+- **Open** a video (⌘O) or drop it onto the window.
+- **Pick an effect** in the sidebar. Every effect shows a thumbnail of your video.
+- **Tune** it in the inspector. Hover any control to learn what it does and when it matters.
+- **Timeline:** click to choose the moment that is previewed, drag the ends to trim the export.
+- **Effect / Original / Compare** (⌘1–3) switches between result, source and a before/after wipe.
+- **Export** (⌘E) a video (H.264, HEVC, ProRes 422), a GIF or a still image.
+- **Batch Export** (⌘B) applies the current look to many videos. Existing files are never overwritten.
+- **Presets** save an effect with all its settings. **Undo** (⌘Z) works for every adjustment.
+
 ## Install
 
 1. Download `MotionExtractor.dmg` from the [latest release](https://github.com/Junostr05/motion-extractor-macos/releases/latest).
@@ -32,43 +69,6 @@ Before anything goes online, the app asks for:
 Updates come from the GitHub releases of this project. FFmpeg is updated the way it was installed:
 `brew upgrade` for Homebrew (which may update related packages too), or a fresh verified download for the app's
 own copy.
-
-## Before and after
-
-Everything that stands still disappears; only what moved remains.
-
-![Before and after comparison with the Neutral Grey effect](docs/screenshots/compare.png)
-
-## Using it
-
-On the first start you choose a language (English or German), then a short tour points at every control.
-Skip it if you like; it stays available under **Help → Motion Extractor Tour**. The **?** next to Settings
-turns on help mode: point at anything to have it explained. The **ⓘ** next to Effects shows what each effect does.
-
-- **Open** a video (⌘O) or drop it onto the window.
-- **Pick an effect** in the sidebar. Every effect shows a thumbnail of your video.
-- **Tune** it in the inspector. Hover any control to learn what it does and when it matters.
-- **Timeline:** click to choose the moment that is previewed, drag the ends to trim the export.
-- **Effect / Original / Compare** (⌘1–3) switches between result, source and a before/after wipe.
-- **Export** (⌘E) a video (H.264, HEVC, ProRes 422), a GIF or a still image.
-- **Batch Export** (⌘B) applies the current look to many videos. Existing files are never overwritten.
-- **Presets** save an effect with all its settings. **Undo** (⌘Z) works for every adjustment.
-
-## Effects
-
-The examples were made with the app's own GIF export.
-
-| | Effect | What you see |
-|---|---|---|
-| <img src="docs/effects/original.gif" width="200" alt="Source frame"> | *Your video* | The unchanged picture |
-| <img src="docs/effects/grey.gif" width="200" alt="Neutral Grey (Posy)"> | Neutral Grey (Posy) | Still areas turn grey, movement shows its direction |
-| <img src="docs/effects/black.gif" width="200" alt="Difference"> | Difference | Movement lights up on black |
-| <img src="docs/effects/glow.gif" width="200" alt="Glow"> | Glow | Movement glows on top of itself |
-| <img src="docs/effects/trails.gif" width="200" alt="Light Trails"> | Light Trails | Bright objects leave long-exposure streaks |
-| <img src="docs/effects/decay.gif" width="200" alt="Fading Trails"> | Fading Trails | Movement leaves comet tails |
-| <img src="docs/effects/heat.gif" width="200" alt="Heatmap"> | Heatmap | Colour shows how much is moving |
-| <img src="docs/effects/edge.gif" width="200" alt="Edges"> | Edges | Line drawing of outlines |
-| <img src="docs/effects/blend.gif" width="200" alt="Custom Blend"> | Custom Blend | Any of 13 blend modes between two frames |
 
 ## Build from source
 
