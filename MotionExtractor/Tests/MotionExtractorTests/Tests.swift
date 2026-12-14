@@ -75,7 +75,7 @@ private func variants() -> [String: EffectSettings] {
       Stream #0:1[0x2](und): Audio: aac (LC), 48000 Hz, stereo
     """
     let info = try #require(MediaInfo.parse(log))
-    #expect(info == MediaInfo(duration: 62.5, width: 1080, height: 1920, fps: 29.97, hasAudio: true))
+    #expect(info == MediaInfo(duration: 62.5, width: 1080, height: 1920, fps: 29.97, hasAudio: true, isPlain: false))
     #expect(MediaInfo.parse("Stream #0:0: Audio: mp3, 44100 Hz") == nil)
 }
 
@@ -208,8 +208,6 @@ struct RealRenders {
         for mode in BlendMode.allCases { s.blendMode = mode; await render(ExportOptions(), EffectMode.customBlend.spec(s), "\(mode)") }
         for palette in HeatmapPalette.allCases { s.heatmapPalette = palette; await render(ExportOptions(), EffectMode.motionHeatmap.spec(s), "\(palette)") }
         for mode in EdgeMode.allCases { s.edgeMode = mode; await render(ExportOptions(), EffectMode.edgeDetect.spec(s), "\(mode)") }
-        s.stabilize = true
-        for strength in [16.0, 32, 48, 64] { s.deshakeStrength = strength; await render(ExportOptions(), EffectMode.neutralGrey.spec(s), "deshake \(strength)") }
     }
 
     @Test func cancellingStopsTheProcessAndLeavesNoFile() async throws {
@@ -274,7 +272,7 @@ struct Flows {
 
         model.close()
         #expect(model.input == nil && model.previewURL == nil && model.thumbnails.isEmpty)
-        model.quit()
+        model.close()   // not quit(): that would delete the temporary folder other tests are using
     }
 
     @Test func undoPresetsAndPersistence() async throws {
@@ -349,4 +347,98 @@ struct Flows {
     #expect(version() == "1.0")
     try await AppUpdate.install(release, over: installed, identifier: "test.app") { _ in }
     #expect(version() == "9.9")
+}
+
+// MARK: - Shake reduction
+
+/// A textured still scene with a moving block, filmed calmly or with a shaking camera.
+private func scene(_ shake: String) async throws -> URL {
+    let url = FileManager.default.temporaryDirectory.appending(path: "scene \(UUID().uuidString).mp4")
+    let graph = "[0]noise=alls=6:allf=t,format=yuv420p[b];[b][1]overlay=x='100+mod(t*300,1000)':y=300,"
+        + "crop=1232:676:\(shake),scale=1280:720[out]"
+    try await FFmpeg.run(["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
+                          "mandelbrot=size=1280x720:rate=30:start_scale=1.5:end_scale=1.5", "-f", "lavfi", "-i",
+                          "color=c=white:s=120x120:r=30", "-filter_complex", graph, "-map", "[out]", "-t", "3",
+                          "-c:v", "libx264", "-crf", "16", "-y", url.path])
+    return url
+}
+
+/// Mean brightness of the frame difference in a strip the block never crosses: the leftover motion.
+private func flicker(_ url: URL, prefix: String) async throws -> Double {
+    let graph = prefix + "format=gbrp,split[a][b];[b]tmix=frames=3:weights=1 0 0[d];[a][d]blend=all_mode=difference,"
+        + "format=gray,crop=1100:240:90:20,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-"
+    let result = try await FFmpegTool.capture(try #require(FFmpegTool.executableURL),
+                                              ["-v", "error", "-nostdin", "-i", url.path, "-filter_complex", graph, "-f", "null", "-"])
+    let values = result.text.split(separator: "\n").compactMap { $0.split(separator: "=").last.flatMap { Double($0) } }
+    let used = values.dropFirst(5)
+    #expect(used.count > 60, "\(result.text.prefix(300))")
+    return used.reduce(0, +) / Double(max(used.count, 1))
+}
+
+@Suite(.enabled(if: hasFFmpeg), .serialized)
+struct ShakeReduction {
+    private func compare(_ shake: String) async throws -> (off: Double, on: Double) {
+        let clip = try await scene(shake)
+        let commands = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).cmd")
+        defer {
+            try? FileManager.default.removeItem(at: clip)
+            try? FileManager.default.removeItem(at: commands)
+        }
+        let info = try await MediaInfo.probe(clip)
+        let path = try await Stabilizer.analyse(clip, start: 0, duration: nil, info: info)
+        let prefix = try Stabilizer.filter(path, width: info.width, height: info.height, commandFile: commands)
+        return (try await flicker(clip, prefix: ""), try await flicker(clip, prefix: prefix))
+    }
+
+    @Test func calmSceneDoesNotGetWorse() async throws {
+        let result = try await compare("x=24:y=22")
+        #expect(result.on <= result.off + 0.2, "\(result)")
+    }
+
+    @Test func barelyMovingCameraDoesNotGetWorse() async throws {
+        let result = try await compare("x='24+2*sin(n*0.21)':y='22+2*sin(n*0.17)'")
+        #expect(result.on <= result.off + 0.3, "\(result)")
+    }
+
+    @Test func shakingIsRemoved() async throws {
+        let result = try await compare("x='24+11*sin(n*1.7)+4*sin(n*0.9)':y='22+9*sin(n*2.3)'")
+        #expect(result.on < result.off * 0.5, "\(result)")
+    }
+
+    @Test func slowWobbleIsRemoved() async throws {
+        let result = try await compare("x='24+14*sin(n*0.11)+5*sin(n*0.37)':y='22+12*sin(n*0.09)'")
+        #expect(result.on < result.off * 0.7, "\(result)")
+    }
+}
+
+/// The previews must render on every kind of source, with and without the GPU path.
+@Suite(.enabled(if: hasFFmpeg), .serialized) @MainActor
+struct PreviewPaths {
+    @Test(arguments: [("libx264", "yuv420p", "mp4", false), ("hevc_videotoolbox", "p010le", "mp4", false),
+                      ("libx264", "yuv420p", "mp4", true), ("ffv1", "yuv420p", "mkv", false),
+                      ("libvpx-vp9", "yuv420p", "webm", false)])
+    func renders(codec: String, pixels: String, ext: String, rotated: Bool) async throws {
+        Scratch.prepare()
+        let fm = FileManager.default
+        var clip = fm.temporaryDirectory.appending(path: "\(UUID().uuidString).\(ext)")
+        try await FFmpeg.run(["-v", "error", "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=30", "-t", "2",
+                              "-c:v", codec, "-pix_fmt", pixels, "-y", clip.path])
+        if rotated {
+            let turned = fm.temporaryDirectory.appending(path: "\(UUID().uuidString).mp4")
+            try await FFmpeg.run(["-v", "error", "-display_rotation", "90", "-i", clip.path, "-c", "copy", "-y", turned.path])
+            try? fm.removeItem(at: clip)
+            clip = turned
+        }
+        defer { try? fm.removeItem(at: clip) }
+        let defaults = try #require(UserDefaults(suiteName: "test.\(UUID().uuidString)"))
+        let model = AppModel(defaults: defaults)
+        model.settings.stabilize = true
+        model.open(clip)
+        for _ in 0..<300 where model.previewState != .ready { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(model.previewState == .ready, "\(model.previewState)")
+        let preview = try await MediaInfo.probe(try #require(model.previewURL))
+        #expect(rotated ? preview.height > preview.width : preview.width > preview.height, "\(preview)")
+        #expect(min(preview.width, preview.height) == min(1080, PreviewQuality.recommended))
+        model.close()   // not quit(): that would delete the temporary folder other tests are using
+    }
 }

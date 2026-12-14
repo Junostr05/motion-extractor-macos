@@ -16,14 +16,27 @@ enum Arguments {
         spec.usesFilterComplex ? ["-filter_complex", spec.graph, "-map", "[out]"] : ["-vf", spec.graph]
     }
 
+    /// How the source is read. `gpu` keeps the frames in video memory until the graph fetches them.
+    enum Decoding {
+        case standard, hardware, gpu
+        var flags: [String] {
+            switch self {
+            case .standard: return []
+            case .hardware: return ["-hwaccel", "videotoolbox"]
+            case .gpu:      return ["-hwaccel", "videotoolbox", "-hwaccel_output_format", "videotoolbox_vld"]
+            }
+        }
+    }
+
     static func video(input url: URL, output: URL, spec: EffectMode.FilterSpec,
-                      options: ExportOptions, start: Double = 0, duration: Double? = nil) -> [String] {
+                      options: ExportOptions, start: Double = 0, duration: Double? = nil,
+                      decoding: Decoding = .standard) -> [String] {
         var spec = spec
         // ProRes 422 keeps more colour resolution than the 4:2:0 the H.264/HEVC graphs end in.
         if options.encoder == .proRes, spec.graph.contains("format=yuv420p") {
             spec = spec.replacingFinalFormat(with: "yuv422p10le")
         }
-        var args = common + self.input(url, start: start, duration: duration) + filter(spec)
+        var args = common + decoding.flags + self.input(url, start: start, duration: duration) + filter(spec)
         if spec.usesFilterComplex, options.audio != .none { args += ["-map", "0:a?"] }
         args += options.encoder.videoArgs(quality: options.quality)
         switch options.audio {

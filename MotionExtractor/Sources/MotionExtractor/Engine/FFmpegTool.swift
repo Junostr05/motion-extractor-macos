@@ -33,6 +33,8 @@ enum FFmpegTool {
         let url: URL
         let version: String
         let source: Source
+        /// Whether decoded frames can be shrunk on the GPU (`scale_vt`).
+        var scalesOnGPU = false
     }
 
     private static let cache = Cache()
@@ -65,7 +67,7 @@ enum FFmpegTool {
 
     /// Encoders and filters the effects and export formats rely on.
     static let requiredEncoders = ["libx264", "h264_videotoolbox", "hevc_videotoolbox", "prores_videotoolbox", "aac", "png", "gif"]
-    static let requiredFilters = ["tmix", "blend", "lagfun", "pseudocolor", "edgedetect", "deshake", "hqdn3d", "gblur",
+    static let requiredFilters = ["tmix", "blend", "lagfun", "pseudocolor", "edgedetect", "sendcmd", "crop", "hqdn3d", "gblur",
                                   "colorchannelmixer", "lutyuv", "eq", "hue", "negate", "palettegen", "paletteuse"]
 
     /// The installation at `url`, or nil if it is missing, too old or lacks something needed.
@@ -77,7 +79,8 @@ enum FFmpegTool {
               let filters = run(url, ["-hide_banner", "-filters"]),
               names(in: encoders).isSuperset(of: requiredEncoders),
               names(in: filters).isSuperset(of: requiredFilters) else { return nil }
-        return Installation(url: url, version: version, source: source(of: url))
+        return Installation(url: url, version: version, source: source(of: url),
+                            scalesOnGPU: names(in: filters).contains("scale_vt"))
     }
 
     /// The second column of ffmpeg's `-encoders` / `-filters` tables.
@@ -313,11 +316,16 @@ enum FFmpegTool {
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = pipe
+        // Not `waitUntilExit`: on a pool thread it can miss the exit and never return.
+        let (exit, finished) = AsyncStream.makeStream(of: Int32.self)
+        process.terminationHandler = {
+            finished.yield($0.terminationStatus)
+            finished.finish()
+        }
         try process.run()
-        return await Task.detached {
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
-            return (process.terminationStatus, String(decoding: data, as: UTF8.self))
-        }.value
+        let data = await Task.detached { pipe.fileHandleForReading.readDataToEndOfFile() }.value
+        var status: Int32 = -1
+        for await value in exit { status = value }
+        return (status, String(decoding: data, as: UTF8.self))
     }
 }

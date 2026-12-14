@@ -25,15 +25,9 @@ struct InspectorView: View {
             Section {
                 VStack(alignment: .leading, spacing: 3) {
                     Toggle("Reduce Camera Shake", isOn: $model.settings.stabilize)
-                    Caption("For hand-held videos. Leave off for tripod shots")
+                    Caption("Holds the background still. For hand-held videos")
                 }
-                .help("Steadies the video before the effect; not shown in Compare")
-                if model.settings.stabilize {
-                    ValueSlider(title: "Largest Shake to Correct", value: $model.settings.deshakeStrength, range: 16...64,
-                                step: 16, fallback: 16, format: { "\(Int($0)) px" },
-                                help: "Raise it if the picture still jumps",
-                                caption: "How far the picture may jump between two frames and still be corrected")
-                }
+                .help("Locks the camera before the effect; not shown in Compare")
                 ValueSlider(title: "Smooth Image Noise", value: $model.settings.denoise, range: 0...12, step: 1,
                             fallback: 0, format: { $0 < 0.5 ? L("Off") : "\(Int($0))" },
                             help: "Removes grain before the effect. Higher values also soften detail",

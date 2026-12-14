@@ -140,13 +140,9 @@ enum EffectMode: String, CaseIterable, Identifiable {
             FilterSpec(graph: "scale=\(width):-2,\(graph)", usesFilterComplex: usesFilterComplex)
         }
 
-        /// A copy with a `deshake` stabilization stage prepended (runs on the raw input, before
-        /// scaling/effect). No-op when `on` is false. `strength` sets the deshake search range.
-        func stabilized(_ on: Bool, strength: Double = 16) -> FilterSpec {
-            guard on else { return self }
-            // ffmpeg's deshake requires rx/ry to be a multiple of 16 — snap to the nearest (min 16).
-            let s = max(16, Int((strength / 16).rounded()) * 16)
-            return FilterSpec(graph: "deshake=rx=\(s):ry=\(s),\(graph)", usesFilterComplex: usesFilterComplex)
+        /// A copy with stages that run before the effect.
+        func prefixed(_ stages: String) -> FilterSpec {
+            FilterSpec(graph: stages + graph, usesFilterComplex: usesFilterComplex)
         }
     }
 

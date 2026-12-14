@@ -59,7 +59,8 @@ final class BatchQueue {
                     let info = try await MediaInfo.probe(item.url)
                     var itemOptions = options
                     if !info.hasAudio { itemOptions.audio = .none }
-                    let job = Exporter.Job(input: item.url, output: output, spec: spec, options: itemOptions)
+                    var job = Exporter.Job(input: item.url, output: output, spec: spec, options: itemOptions)
+                    if settings.stabilize { job.steady = info }
                     try await Exporter.run(job) { progress in
                         let fraction = info.duration > 0 ? min(1, progress.time / info.duration) : 0
                         Task { @MainActor in self.advance(id, fraction) }

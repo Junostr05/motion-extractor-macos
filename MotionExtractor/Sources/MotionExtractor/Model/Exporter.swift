@@ -6,7 +6,7 @@ enum Exporter {
     struct Job: Sendable {
         let input: URL
         let output: URL
-        let spec: EffectMode.FilterSpec
+        var spec: EffectMode.FilterSpec
         let options: ExportOptions
         var start: Double = 0
         /// `nil` renders to the end of the clip.
@@ -15,6 +15,8 @@ enum Exporter {
         var time: Double = 0
         var sourceFPS: Double = 0
         var windowFrames = 3
+        /// Set to reduce camera shake: the source's properties, needed for the analysis.
+        var steady: MediaInfo?
     }
 
     struct SameFile: LocalizedError {
@@ -31,7 +33,26 @@ enum Exporter {
         defer { try? fm.removeItem(at: staging) }
         let partial = staging.appending(path: job.output.lastPathComponent)
 
-        try await FFmpeg.run(arguments(job, output: partial), onProgress: onProgress)
+        var job = job
+        if let info = job.steady {
+            // Stills render only the last few frames, so only those need to be followed.
+            var start = job.start, duration = job.duration
+            if job.options.kind == .image {
+                let frame = 1 / (info.fps > 0 ? info.fps : 30)
+                start = max(0, job.time - Double(job.windowFrames + 2) * frame)
+                duration = job.time - start + frame
+            } else if job.options.kind == .gif {
+                duration = min(6, job.duration ?? 6)
+            }
+            let path = try await Stabilizer.analyse(job.input, start: start, duration: duration, info: info)
+            let commands = Scratch.file("cmd")
+            defer { Scratch.remove(commands) }
+            job.spec = job.spec.prefixed(try Stabilizer.filter(path, width: info.width, height: info.height,
+                                                               commandFile: commands))
+            try await FFmpeg.run(arguments(job, output: partial), onProgress: onProgress)
+        } else {
+            try await FFmpeg.run(arguments(job, output: partial), onProgress: onProgress)
+        }
 
         if fm.fileExists(atPath: job.output.path) {
             _ = try fm.replaceItemAt(job.output, withItemAt: partial)

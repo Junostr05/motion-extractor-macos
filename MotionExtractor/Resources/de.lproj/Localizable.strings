@@ -286,11 +286,6 @@
 "Resolution of the looping preview. Exports always use full quality" = "Auflösung der Vorschauschleife. Exporte haben immer volle Qualität";
 "Recommended for your %@: %@p. Higher is sharper but takes longer after each change; exports are not affected." = "Empfohlen für deinen %1$@: %2$@p. Höher ist schärfer, braucht aber nach jeder Änderung länger. Der Export ist davon nicht betroffen.";
 "Reduce Camera Shake" = "Verwackeln ausgleichen";
-"For hand-held videos. Leave off for tripod shots" = "Für Videos aus der Hand. Bei Stativaufnahmen aus lassen";
-"Steadies the video before the effect; not shown in Compare" = "Beruhigt das Video vor dem Effekt; im Vergleich nicht sichtbar";
-"Largest Shake to Correct" = "Größter Wackler";
-"Raise it if the picture still jumps" = "Erhöhen, wenn das Bild noch springt";
-"How far the picture may jump between two frames and still be corrected" = "So weit darf das Bild von einem Frame zum nächsten springen und wird noch ausgeglichen";
 "Smooth Image Noise" = "Bildrauschen glätten";
 "Removes grain before the effect. Higher values also soften detail" = "Entfernt Körnung vor dem Effekt. Hohe Werte machen auch Details weicher";
 "Against flicker in dark or grainy videos" = "Gegen Flimmern bei dunklen oder körnigen Videos";
@@ -299,3 +294,5 @@
 "Settings…" = "Einstellungen …";
 "Preview, updates and FFmpeg (⌘,)" = "Vorschau, Updates und FFmpeg (⌘,)";
 "Small" = "Klein";
+"Holds the background still. For hand-held videos" = "Hält den Hintergrund fest. Für Videos aus der Hand";
+"Locks the camera before the effect; not shown in Compare" = "Fixiert die Kamera vor dem Effekt; im Vergleich nicht sichtbar";

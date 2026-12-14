@@ -101,6 +101,8 @@ final class AppModel {
     @ObservationIgnored private var thumbnailTask: Task<Void, Never>?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var exportTask: Task<Void, Never>?
+    @ObservationIgnored private var steadyCache: (key: String, path: Stabilizer.Path)?
+    @ObservationIgnored private var gpuFailed = false
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -204,6 +206,8 @@ final class AppModel {
         Scratch.remove(previewURL)
         input = nil
         info = nil
+        steadyCache = nil
+        gpuFailed = false
         previewURL = nil
         previewState = .none
         thumbnails = [:]
@@ -260,8 +264,7 @@ final class AppModel {
                 }
                 previewState = .ready
             case .compare:
-                var still = settings
-                still.stabilize = false   // deshake needs neighbouring frames of the whole run
+                let still = settings
                 let size = min(info.width, 1280)
                 async let before = Stills.source(input, time: time, width: size)
                 async let after = Stills.effect(input, spec: effect.spec(still, previewWidth: size), time: time,
@@ -272,24 +275,51 @@ final class AppModel {
                 compareAfter = images.1
                 previewState = images.1 == nil ? .failed(L("The comparison could not be rendered.")) : .ready
             case .effect:
-                await renderPreview(input, info: info, spec: effect.spec(settings, previewWidth: width),
+                await renderPreview(input, info: info, effect: effect, settings: settings, width: width,
                                     start: time, seconds: seconds, fullQuality: fullQuality)
             }
         }
     }
 
-    private func renderPreview(_ input: URL, info: MediaInfo, spec: EffectMode.FilterSpec,
-                               start: Double, seconds: Double, fullQuality: Bool) async {
+    private func renderPreview(_ input: URL, info: MediaInfo, effect: EffectMode, settings: EffectSettings,
+                               width: Int?, start: Double, seconds: Double, fullQuality: Bool) async {
         let output = Scratch.file("mp4")
+        let commands = Scratch.file("cmd")
+        defer { Scratch.remove(commands) }
         var options = ExportOptions()
         options.quality = fullQuality ? .standard : .small
-        options.encoder = .hardwareH264
+        options.encoder = .hardwareH264   // Apple's Media Engine: the fastest way to write the preview
         options.audio = .none
         // A playhead at the very end still previews the last seconds.
         let begin = info.duration > 0 ? min(start, max(0, info.duration - min(seconds, info.duration))) : start
+        let size = width.map { (width: $0, height: max(2, info.height * $0 / max(info.width, 1) / 2 * 2)) }
         do {
-            try await FFmpeg.run(Arguments.video(input: input, output: output, spec: spec, options: options,
-                                                 start: begin, duration: seconds))
+            var prefix = ""
+            if settings.stabilize {
+                let path = try await steadyPath(input, start: begin, duration: seconds, info: info)
+                prefix = try Stabilizer.filter(path, width: size?.width ?? info.width,
+                                               height: size?.height ?? info.height, commandFile: commands)
+            }
+            func render(_ spec: EffectMode.FilterSpec, _ decoding: Arguments.Decoding) async throws {
+                try await FFmpeg.run(Arguments.video(input: input, output: output, spec: spec, options: options,
+                                                     start: begin, duration: seconds, decoding: decoding))
+            }
+            var done = false
+            // Fastest: the Media Engine decodes and the GPU shrinks the picture.
+            if let size, info.isPlain, updates.ffmpeg?.scalesOnGPU == true, !gpuFailed {
+                let spec = effect.spec(settings, prefix: prefix)
+                    .prefixed("scale_vt=w=\(size.width):h=\(size.height),hwdownload,format=nv12,")
+                do {
+                    try await render(spec, .gpu)
+                    done = true
+                } catch is FFmpeg.Failure {
+                    gpuFailed = true
+                }
+            }
+            if !done {
+                // FFmpeg falls back to decoding in software for formats the Media Engine lacks.
+                try await render(effect.spec(settings, previewWidth: size?.width, prefix: prefix), .hardware)
+            }
             try Task.checkCancellation()
             let old = previewURL
             previewURL = output
@@ -302,6 +332,15 @@ final class AppModel {
             Scratch.remove(output)
             previewState = .failed(error.localizedDescription)
         }
+    }
+
+    /// Following the camera takes a moment, so the last segment's result is kept.
+    private func steadyPath(_ input: URL, start: Double, duration: Double, info: MediaInfo) async throws -> Stabilizer.Path {
+        let key = "\(input.path)|\(start)|\(duration)"
+        if let cache = steadyCache, cache.key == key { return cache.path }
+        let path = try await Stabilizer.analyse(input, start: start, duration: duration, info: info)
+        steadyCache = (key, path)
+        return path
     }
 
     var previewHeight: Int {
@@ -319,6 +358,8 @@ final class AppModel {
         let time = playhead
         thumbnailTask = Task {
             try? await Task.sleep(for: .milliseconds(450))
+            // The preview comes first; thumbnails must not slow it down.
+            while previewState == .rendering, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
             if Task.isCancelled { return }
             await withTaskGroup(of: (EffectMode, NSImage?).self) { group in
                 for effect in EffectMode.allCases {
@@ -391,7 +432,8 @@ final class AppModel {
         let total = kind == .gif ? min(6, length) : length
         let job = Exporter.Job(input: input, output: output, spec: spec, options: options,
                                start: trimStart, duration: isTrimmed ? length : nil,
-                               time: playhead, sourceFPS: info.fps, windowFrames: settings.windowFrames)
+                               time: playhead, sourceFPS: info.fps, windowFrames: settings.windowFrames,
+                               steady: settings.stabilize ? info : nil)
 
         previewTask?.cancel()
         if previewState == .rendering { previewState = previewURL == nil ? .none : .ready }

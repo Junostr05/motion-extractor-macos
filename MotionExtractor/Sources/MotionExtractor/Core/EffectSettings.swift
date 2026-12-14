@@ -79,7 +79,6 @@ struct EffectSettings: Codable, Equatable {
 
     // Source
     var stabilize: Bool = false
-    var deshakeStrength: Double = 16
 
     /// The tmix window handed to ffmpeg: shift + 1.
     var windowFrames: Int { max(1, min(59, Int(frameShift.rounded()))) + 1 }
@@ -116,15 +115,17 @@ extension EffectSettings {
         paletteInvert = read(.paletteInvert, d.paletteInvert)
         backgroundMix = read(.backgroundMix, d.backgroundMix)
         stabilize = read(.stabilize, d.stabilize)
-        deshakeStrength = read(.deshakeStrength, d.deshakeStrength)
     }
 }
 
 extension EffectMode {
-    /// The complete filter graph for these settings, stabilisation and preview scaling included.
-    func spec(_ settings: EffectSettings, outputScale: Double = 1, previewWidth: Int? = nil) -> FilterSpec {
+    /// The complete filter graph: `prefix` (for example shake correction) runs before the effect,
+    /// `previewWidth` shrinks the picture before anything else.
+    func spec(_ settings: EffectSettings, outputScale: Double = 1, previewWidth: Int? = nil,
+              prefix: String = "") -> FilterSpec {
         var spec = filterSpec(frames: settings.windowFrames, options: settings, outputScale: outputScale)
+            .prefixed(prefix)
         if let previewWidth { spec = spec.scaled(width: previewWidth) }
-        return spec.stabilized(settings.stabilize, strength: settings.deshakeStrength)
+        return spec
     }
 }

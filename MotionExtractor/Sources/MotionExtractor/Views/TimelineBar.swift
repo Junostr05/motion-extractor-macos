@@ -92,6 +92,7 @@ struct TimelineBar: View {
             .gesture(DragGesture(minimumDistance: 0).onChanged { model.playhead = time($0.location.x) })
         }
         .focusable()
+        .focusEffectDisabled()
         .onMoveCommand { direction in
             let step = model.duration / 100
             if direction == .left { model.playhead = max(0, model.playhead - step) }

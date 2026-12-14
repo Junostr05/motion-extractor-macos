@@ -7,6 +7,8 @@ struct MediaInfo: Equatable, Sendable {
     var height = 0
     var fps: Double = 0
     var hasAudio = false
+    /// True for 8-bit 4:2:0 pictures that are not rotated, which the GPU path can handle.
+    var isPlain = false
 
     static func probe(_ url: URL) async throws -> MediaInfo {
         let result = try await FFmpeg.execute(["-hide_banner", "-nostdin", "-i", url.path])
@@ -30,6 +32,7 @@ struct MediaInfo: Equatable, Sendable {
                       !line.contains("attached pic") {
                 guard let size = line.firstMatch(of: /, (\d{2,5})x(\d{2,5})/) else { continue }
                 hasVideo = true
+                info.isPlain = line.firstMatch(of: /\b(yuv420p|nv12|yuvj420p)\b/) != nil
                 info.width = Int(size.1) ?? 0
                 info.height = Int(size.2) ?? 0
                 if let m = line.firstMatch(of: /, ([\d.]+) fps/) { info.fps = Double(m.1) ?? 0 }
@@ -38,10 +41,15 @@ struct MediaInfo: Equatable, Sendable {
                 info.hasAudio = true
             } else if line.firstMatch(of: /rotation of -?(90|270)/) != nil {
                 rotated = true
+            } else if line.firstMatch(of: /rotation of -?180/) != nil {
+                info.isPlain = false
             }
         }
         // ffmpeg applies the display rotation while filtering, so report the upright size.
-        if rotated { (info.width, info.height) = (info.height, info.width) }
+        if rotated {
+            (info.width, info.height) = (info.height, info.width)
+            info.isPlain = false
+        }
         return hasVideo ? info : nil
     }
 }
