@@ -233,7 +233,7 @@ private struct Page {
         ]),
         Page(title: "The rest", intro: "At the bottom left and in the menus.", items: [
             Item(symbol: "bookmark", name: "Presets", text: "Save the current look; click to apply, right-click to delete."),
-            Item(symbol: "gearshape", name: "Settings", text: "Preview size and length, updates and FFmpeg (⌘,)."),
+            Item(symbol: "gearshape", name: "Settings", text: "Language, preview, updates and FFmpeg (⌘,)."),
             Item(symbol: "number", name: "Version", text: "Next to Settings: what is installed."),
             Item(symbol: "arrow.uturn.backward", name: "Undo", text: "Every adjustment can be undone (⌘Z)."),
             Item(symbol: "arrow.down.circle", name: "Updates", text: "A banner appears at the top when something is new."),

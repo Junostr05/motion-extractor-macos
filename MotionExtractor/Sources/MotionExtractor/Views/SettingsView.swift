@@ -6,20 +6,33 @@ struct SettingsView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            Tab("Preview", systemImage: "eye", value: "preview") { PreviewSettings(model: model) }
+            Tab("General", systemImage: "gearshape", value: "preview") { GeneralSettings(model: model) }
             Tab("Updates", systemImage: "arrow.triangle.2.circlepath", value: "updates") { UpdateSettings(model: model) }
         }
         .frame(width: 520)
     }
 }
 
-private struct PreviewSettings: View {
+private struct GeneralSettings: View {
     @Bindable var model: AppModel
     @AppStorage(Pref.previewHeight) private var height = PreviewQuality.recommended
     @AppStorage(Pref.previewSeconds) private var seconds = 3.0
+    @State private var language = AppLanguage.current
 
     var body: some View {
         Form {
+            Picker("Language", selection: $language) {
+                ForEach(AppLanguage.allCases) { Text(verbatim: $0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .help("Language of the whole app. Applies after a restart")
+            .onChange(of: language) { language.store(in: .standard) }
+            if language != AppLanguage.current {
+                LabeledContent("Restart to change the language") {
+                    Button("Restart Now") { AppUpdate.relaunch() }
+                        .disabled(model.isExporting || model.batch.isRunning)
+                }
+            }
             Toggle("Live preview", isOn: $model.livePreview)
                 .help("Renders a new preview after every change. Turn off to save energy")
             PreviewQualityPicker(height: $height)
@@ -32,7 +45,7 @@ private struct PreviewSettings: View {
             .help("Length of the looping preview. Trails need longer previews to build up")
         }
         .formStyle(.grouped)
-        .frame(height: 230)
+        .frame(height: language == AppLanguage.current ? 270 : 320)
         .onChange(of: height) { model.refresh() }
         .onChange(of: seconds) { model.refresh() }
     }

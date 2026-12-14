@@ -389,7 +389,6 @@
 "At the bottom left and in the menus." = "Unten links und in den Menüs.";
 "Save the current look; click to apply, right-click to delete." = "Look sichern; Klick wendet an, Rechtsklick löscht.";
 "Settings" = "Einstellungen";
-"Preview size and length, updates and FFmpeg (⌘,)." = "Vorschaugröße und -länge, Updates und FFmpeg (⌘,).";
 "Version" = "Version";
 "Next to Settings: what is installed." = "Neben „Einstellungen“: was installiert ist.";
 "Undo" = "Widerrufen";
@@ -398,3 +397,8 @@
 "Help Menu" = "Hilfe-Menü";
 "Opens this tour again." = "Öffnet diese Einführung erneut.";
 "Motion Extractor Tour" = "Einführung in Motion Extractor";
+"General" = "Allgemein";
+"Language" = "Sprache";
+"Language of the whole app. Applies after a restart" = "Sprache der gesamten App. Gilt nach einem Neustart";
+"Restart to change the language" = "Neustart, um die Sprache zu wechseln";
+"Language, preview, updates and FFmpeg (⌘,)." = "Sprache, Vorschau, Updates und FFmpeg (⌘,).";

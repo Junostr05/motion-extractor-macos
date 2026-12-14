@@ -129,6 +129,17 @@ private func variants() -> [String: EffectSettings] {
     #expect(AppModel(defaults: defaults).settings.edgeMode == .colormix, "a later choice stays")
 }
 
+@Test @MainActor func languageComesFirst() throws {
+    let defaults = try #require(UserDefaults(suiteName: "test.\(UUID().uuidString)"))
+    let fresh = AppModel(defaults: defaults)
+    #expect(fresh.showLanguage && !fresh.showWelcome && !fresh.showTour)
+    fresh.chooseLanguage(AppLanguage.current)
+    #expect(!fresh.showLanguage && defaults.stringArray(forKey: "AppleLanguages") == [AppLanguage.current.rawValue])
+    fresh.continueFirstStart()
+    #expect(fresh.showWelcome, "setup follows the language")
+    #expect(!AppModel(defaults: defaults).showLanguage, "asked only once")
+}
+
 @Test func parsesProgress() {
     var progress = FFmpeg.Progress()
     #expect(!FFmpeg.parse("frame=12", into: &progress))

@@ -15,6 +15,7 @@ enum Pref {
     static let updatePolicy = "updatePolicy"
     static let welcomed = "welcomed2"
     static let tourSeen = "tourSeen"
+    static let languageChosen = "languageChosen"
     static let edgeLines = "edgeLinesDefault"
     static let previewHeight = "pref.previewHeight"
     static let previewSeconds = "pref.previewSeconds"

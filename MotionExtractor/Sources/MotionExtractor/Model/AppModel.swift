@@ -87,6 +87,8 @@ final class AppModel {
     var showBatch = false
     var showWelcome = false
     var showTour = false
+    var showLanguage = false
+    @ObservationIgnored private var restarting = false
     var showInspector = true {
         didSet { defaults.set(showInspector, forKey: Pref.inspector) }
     }
@@ -124,8 +126,9 @@ final class AppModel {
         if let data = defaults.data(forKey: Pref.presets),
            let stored = try? JSONDecoder().decode([Preset].self, from: data) { presets = stored }
         showInspector = defaults.object(forKey: Pref.inspector) as? Bool ?? true
-        showWelcome = !defaults.bool(forKey: Pref.welcomed) || !updates.isFFmpegReady
-            || defaults.integer(forKey: Pref.previewHeight) == 0
+        // Language first; setup and tour follow once it is chosen.
+        showLanguage = !defaults.bool(forKey: Pref.languageChosen)
+        showWelcome = !showLanguage && needsSetup
     }
 
     var livePreview: Bool {
@@ -141,11 +144,39 @@ final class AppModel {
     var isExporting: Bool { export?.phase == .running }
     var canExport: Bool { input != nil && info != nil && !isExporting }
 
+    // MARK: - First start
+
+    private var needsSetup: Bool {
+        !defaults.bool(forKey: Pref.welcomed) || !updates.isFFmpegReady
+            || defaults.integer(forKey: Pref.previewHeight) == 0
+    }
+
+    func chooseLanguage(_ language: AppLanguage) {
+        language.store(in: defaults)
+        defaults.set(true, forKey: Pref.languageChosen)
+        restarting = language != AppLanguage.current
+        showLanguage = false
+        guard restarting else { return }
+        Task {
+            // The sheet has to be gone before the app can quit.
+            try? await Task.sleep(for: .milliseconds(600))
+            AppUpdate.relaunch()
+        }
+    }
+
+    /// Runs when the language sheet has closed.
+    func continueFirstStart() {
+        guard !restarting else { return }
+        if needsSetup { showWelcome = true } else { offerTour() }
+    }
+
     // MARK: - Tour
 
     /// Shows the tour once: after installing, or after the first start following an update.
     func offerTour() {
-        if !showWelcome, defaults.integer(forKey: Pref.tourSeen) < TourSheet.version { showTour = true }
+        if !showWelcome, !showLanguage, !restarting, defaults.integer(forKey: Pref.tourSeen) < TourSheet.version {
+            showTour = true
+        }
     }
 
     func finishTour() {
