@@ -7,7 +7,7 @@
 "5 s" = "5 s";
 "A PNG of the frame at the playhead." = "Ein PNG des Bildes an der Abspielposition.";
 "A looping animation of up to 6 seconds, 640 pixels wide, starting at the trim start." = "Eine Endlos-Animation, höchstens 6 Sekunden, 640 Pixel breit, ab dem Schnittanfang.";
-"A preset with the same name is replaced." = "Eine Vorgabe mit gleichem Namen wird ersetzt.";
+"A preset with the same name is replaced." = "Eine Vorlage mit gleichem Namen wird ersetzt.";
 "A running batch continues in the background" = "Ein laufender Stapel rechnet im Hintergrund weiter";
 "A short, reduced-size loop from the playhead. Export uses the full video" = "Kurze, verkleinerte Schleife ab der Abspielposition. Der Export nutzt das ganze Video";
 "AAC" = "AAC";
@@ -167,8 +167,8 @@
 "Open…" = "Öffnen …";
 "Original" = "Original";
 "Palette" = "Farbpalette";
-"Preset" = "Vorgabe";
-"Presets" = "Vorgaben";
+"Preset" = "Vorlage";
+"Presets" = "Meine Vorlagen";
 "Preview Shows" = "Vorschau zeigt";
 "Preview length" = "Vorschaulänge";
 "Preview of the effect" = "Vorschau des Effekts";
@@ -196,7 +196,7 @@
 "Saturation" = "Sättigung";
 "Save" = "Sichern";
 "Save Current Look…" = "Aktuellen Look sichern …";
-"Save Preset" = "Vorgabe sichern";
+"Save Preset" = "Vorlage sichern";
 "Save To" = "Sichern in";
 "Save as video, GIF or still image (⌘E)" = "Als Video, GIF oder Standbild sichern (⌘E)";
 "Saved %@" = "%@ gesichert";
