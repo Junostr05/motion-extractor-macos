@@ -56,17 +56,19 @@ turns on help mode: point at anything to have it explained. The **ⓘ** next to 
 
 ## Effects
 
+The examples were made with the app's own GIF export.
+
 | | Effect | What you see |
 |---|---|---|
-| <img src="MotionExtractor/Resources/Tour/tour-original.png" width="160" alt="Source frame"> | *Your video* | The unchanged picture |
-| <img src="MotionExtractor/Resources/Tour/tour-grey.png" width="160" alt="Neutral Grey (Posy)"> | Neutral Grey (Posy) | Still areas turn grey, movement shows its direction |
-| <img src="MotionExtractor/Resources/Tour/tour-black.png" width="160" alt="Difference"> | Difference | Movement lights up on black |
-| <img src="MotionExtractor/Resources/Tour/tour-glow.png" width="160" alt="Glow"> | Glow | Movement glows on top of itself |
-| <img src="MotionExtractor/Resources/Tour/tour-trails.png" width="160" alt="Light Trails"> | Light Trails | Bright objects leave long-exposure streaks |
-| <img src="MotionExtractor/Resources/Tour/tour-decay.png" width="160" alt="Fading Trails"> | Fading Trails | Movement leaves comet tails |
-| <img src="MotionExtractor/Resources/Tour/tour-heat.png" width="160" alt="Heatmap"> | Heatmap | Colour shows how much is moving |
-| <img src="MotionExtractor/Resources/Tour/tour-edge.png" width="160" alt="Edges"> | Edges | Line drawing of outlines |
-| <img src="MotionExtractor/Resources/Tour/tour-blend.png" width="160" alt="Custom Blend"> | Custom Blend | Any of 13 blend modes between two frames |
+| <img src="docs/effects/original.gif" width="200" alt="Source frame"> | *Your video* | The unchanged picture |
+| <img src="docs/effects/grey.gif" width="200" alt="Neutral Grey (Posy)"> | Neutral Grey (Posy) | Still areas turn grey, movement shows its direction |
+| <img src="docs/effects/black.gif" width="200" alt="Difference"> | Difference | Movement lights up on black |
+| <img src="docs/effects/glow.gif" width="200" alt="Glow"> | Glow | Movement glows on top of itself |
+| <img src="docs/effects/trails.gif" width="200" alt="Light Trails"> | Light Trails | Bright objects leave long-exposure streaks |
+| <img src="docs/effects/decay.gif" width="200" alt="Fading Trails"> | Fading Trails | Movement leaves comet tails |
+| <img src="docs/effects/heat.gif" width="200" alt="Heatmap"> | Heatmap | Colour shows how much is moving |
+| <img src="docs/effects/edge.gif" width="200" alt="Edges"> | Edges | Line drawing of outlines |
+| <img src="docs/effects/blend.gif" width="200" alt="Custom Blend"> | Custom Blend | Any of 13 blend modes between two frames |
 
 ## Build from source
 
