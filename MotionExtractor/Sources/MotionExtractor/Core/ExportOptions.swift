@@ -44,7 +44,8 @@ enum Encoder: String, CaseIterable, Identifiable {
             return ["-c:v", "hevc_videotoolbox", "-q:v", String(quality.videotoolboxQ),
                     "-tag:v", "hvc1", "-pix_fmt", "yuv420p"]
         case .proRes:
-            return ["-c:v", "prores_videotoolbox", "-profile:v", "3"]
+            // Base M1 chips have no ProRes engine: let VideoToolbox encode in software there.
+            return ["-c:v", "prores_videotoolbox", "-profile:v", "3", "-allow_sw", "1"]
         }
     }
 }

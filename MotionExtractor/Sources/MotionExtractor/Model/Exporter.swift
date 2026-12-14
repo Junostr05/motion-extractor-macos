@@ -65,7 +65,10 @@ enum Exporter {
         switch job.options.kind {
         case .video:
             return Arguments.video(input: job.input, output: output, spec: job.spec, options: job.options,
-                                   start: job.start, duration: job.duration)
+                                   start: job.start, duration: job.duration,
+                                   // The Media Engine reads the source; FFmpeg decodes in software
+                                   // for formats it does not handle.
+                                   decoding: .hardware)
         case .gif:
             return Arguments.gif(input: job.input, output: output, spec: job.spec,
                                  start: job.start, duration: min(6, job.duration ?? 6))

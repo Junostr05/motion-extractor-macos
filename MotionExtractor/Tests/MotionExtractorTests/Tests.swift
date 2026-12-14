@@ -210,6 +210,26 @@ struct RealRenders {
         for mode in EdgeMode.allCases { s.edgeMode = mode; await render(ExportOptions(), EffectMode.edgeDetect.spec(s), "\(mode)") }
     }
 
+    /// Export reads through the Media Engine; formats it lacks must still work.
+    @Test(arguments: [("hevc_videotoolbox", "p010le", "mp4"), ("ffv1", "yuv420p", "mkv"), ("libvpx-vp9", "yuv420p", "webm")])
+    func exportsFromOtherSources(codec: String, pixels: String, ext: String) async throws {
+        let fm = FileManager.default
+        let clip = fm.temporaryDirectory.appending(path: "\(UUID().uuidString).\(ext)")
+        let out = fm.temporaryDirectory.appending(path: "\(UUID().uuidString).mov")
+        defer {
+            try? fm.removeItem(at: clip)
+            try? fm.removeItem(at: out)
+        }
+        try await FFmpeg.run(["-v", "error", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30", "-t", "1",
+                              "-c:v", codec, "-pix_fmt", pixels, "-y", clip.path])
+        var options = ExportOptions()
+        options.encoder = .proRes
+        options.audio = .none
+        try await Exporter.run(.init(input: clip, output: out, spec: EffectMode.neutralGrey.spec(.default), options: options)) { _ in }
+        let info = try await MediaInfo.probe(out)
+        #expect(info.width == 640 && info.duration > 0.9, "\(info)")
+    }
+
     @Test func cancellingStopsTheProcessAndLeavesNoFile() async throws {
         let out = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mp4")
         let source = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mp4")
