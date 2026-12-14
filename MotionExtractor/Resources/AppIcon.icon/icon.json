@@ -1,8 +1,8 @@
 {
   "fill": {
     "linear-gradient": [
-      "srgb:0.54902,0.54902,0.56471,1.00000",
-      "srgb:0.38824,0.38824,0.40392,1.00000"
+      "srgb:0.96863,0.94510,0.90588,1.00000",
+      "srgb:0.88627,0.85098,0.78431,1.00000"
     ],
     "orientation": {
       "start": {
@@ -19,9 +19,48 @@
     {
       "layers": [
         {
-          "name": "left",
-          "image-name": "left.svg",
-          "glass": true
+          "name": "t3",
+          "image-name": "t3.svg",
+          "glass": true,
+          "fill-specializations": [
+            {
+              "value": "automatic"
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:1.00000,0.41569,0.27059,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "name": "floor",
+          "image-name": "floor.svg",
+          "glass": true,
+          "fill-specializations": [
+            {
+              "value": "automatic"
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.91373,0.89412,0.84706,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:0.54902,0.54902,0.54902,1.00000"
+              }
+            }
+          ]
         }
       ],
       "shadow": {
@@ -37,19 +76,106 @@
     {
       "layers": [
         {
-          "name": "right",
-          "image-name": "right.svg",
-          "glass": true
+          "name": "t2",
+          "image-name": "t2.svg",
+          "glass": true,
+          "fill-specializations": [
+            {
+              "value": "automatic"
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.58039,0.47059,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:0.72157,0.72157,0.72157,1.00000"
+              }
+            }
+          ]
         }
       ],
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.6
+        "opacity": 0.3
       },
       "specular": true,
       "translucency": {
-        "enabled": false,
+        "enabled": true,
+        "value": 0.35
+      }
+    },
+    {
+      "layers": [
+        {
+          "name": "t1",
+          "image-name": "t1.svg",
+          "glass": true,
+          "fill-specializations": [
+            {
+              "value": "automatic"
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.32157,0.43922,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:0.56471,0.56471,0.56471,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.25
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
         "value": 0.5
+      }
+    },
+    {
+      "layers": [
+        {
+          "name": "t0",
+          "image-name": "t0.svg",
+          "glass": true,
+          "fill-specializations": [
+            {
+              "value": "automatic"
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.22745,0.33333,0.90196,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:0.43137,0.43137,0.43137,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.2
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.65
       }
     }
   ],
