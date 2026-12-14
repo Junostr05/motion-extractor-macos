@@ -4,7 +4,7 @@ A native macOS app that reveals hidden movement in video: everything that stands
 only the motion remains. Based on the techniques in
 [Posy's "Motion Extraction"](https://martinoshelf.neocities.org/posy-motion-part1).
 
-![Motion Extractor showing fading motion trails](docs/screenshots/preview.png)
+![Motion Extractor: a whole city street turns grey, only the moving car, cyclist and balloon remain](docs/screenshots/preview.png)
 
 **Requirements:** a Mac with Apple Silicon (M1 or later) and **macOS 27**. Interface in English and German.
 
