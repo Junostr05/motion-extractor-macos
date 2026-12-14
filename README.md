@@ -12,6 +12,9 @@ only the motion remains. Based on the techniques in
 
 The examples were made with the app's own GIF export.
 
+**Tip:** effects can be stacked. Export a video with one effect, open the result and apply another one for very cool
+variations.
+
 | | Effect | What you see |
 |---|---|---|
 | <img src="docs/effects/original.gif" width="200" alt="Source frame"> | *Your video* | The unchanged picture |
