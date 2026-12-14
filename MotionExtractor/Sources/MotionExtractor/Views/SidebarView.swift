@@ -38,15 +38,25 @@ struct SidebarView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            SettingsLink {
-                Label("Settings…", systemImage: "gearshape")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
+            HStack(spacing: 8) {
+                SettingsLink {
+                    Label("Settings…", systemImage: "gearshape")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Preview, updates and FFmpeg (⌘,)")
+
+                Text(verbatim: "v\(model.updates.appVersion)")
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                    .help("Installed version of Motion Extractor")
+                    .accessibilityLabel(Text("Version \(model.updates.appVersion)"))
             }
-            .buttonStyle(.plain)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
-            .help("Preview, updates and FFmpeg (⌘,)")
         }
         .alert("Save Preset", isPresented: $namingPreset) {
             TextField("Name", text: $presetName)

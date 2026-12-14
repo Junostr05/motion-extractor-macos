@@ -296,3 +296,5 @@
 "Small" = "Klein";
 "Holds the background still. For hand-held videos" = "Hält den Hintergrund fest. Für Videos aus der Hand";
 "Locks the camera before the effect; not shown in Compare" = "Fixiert die Kamera vor dem Effekt; im Vergleich nicht sichtbar";
+"Installed version of Motion Extractor" = "Installierte Version von Motion Extractor";
+"Version %@" = "Version %@";
