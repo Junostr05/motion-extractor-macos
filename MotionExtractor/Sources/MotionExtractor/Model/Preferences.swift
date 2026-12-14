@@ -14,6 +14,8 @@ enum UpdatePolicy: String, CaseIterable, Identifiable {
 enum Pref {
     static let updatePolicy = "updatePolicy"
     static let welcomed = "welcomed2"
+    static let tourSeen = "tourSeen"
+    static let edgeLines = "edgeLinesDefault"
     static let previewHeight = "pref.previewHeight"
     static let previewSeconds = "pref.previewSeconds"
     static let livePreview = "autoPreviewEnabled"
@@ -24,6 +26,13 @@ enum Pref {
     static let exportDirectory = "lastOutputDirectory"
     static let exportKind = "export.kind", encoder = "encoder", quality = "quality", audio = "audioMode"
     static let scale = "pref.outputScale", fps = "pref.fps"
+
+    /// Lines replaced colour as the edge style's default: applied once to what was saved before.
+    static func adoptEdgeLines(_ settings: inout EffectSettings, _ defaults: UserDefaults) {
+        guard !defaults.bool(forKey: edgeLines) else { return }
+        defaults.set(true, forKey: edgeLines)
+        if settings.edgeMode == .colormix { settings.edgeMode = .wires }
+    }
 
     /// Reads the settings, taking over the single keys that 1.x wrote.
     static func loadSettings(_ defaults: UserDefaults) -> EffectSettings {

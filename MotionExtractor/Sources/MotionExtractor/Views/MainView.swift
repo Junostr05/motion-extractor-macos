@@ -32,7 +32,9 @@ struct MainView: View {
                     .allowsHitTesting(false)
             }
         }
-        .sheet(isPresented: $model.showWelcome) { WelcomeSheet(model: model) }
+        .sheet(isPresented: $model.showWelcome, onDismiss: model.offerTour) { WelcomeSheet(model: model) }
+        .sheet(isPresented: $model.showTour) { TourSheet(model: model) }
+        .task { model.offerTour() }
         .sheet(isPresented: $model.showExportSheet) { ExportSheet(model: model) }
         .sheet(isPresented: $model.showBatch) { BatchSheet(model: model) }
         .alert("Something went wrong", isPresented: Binding(get: { model.alertMessage != nil },

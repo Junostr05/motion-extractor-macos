@@ -45,6 +45,10 @@ struct AppCommands: Commands {
 
         SidebarCommands()
 
+        CommandGroup(replacing: .help) {
+            Button("Motion Extractor Tour") { model.showTour = true }
+        }
+
         CommandGroup(after: .sidebar) {
             Button(model.showInspector ? "Hide Inspector" : "Show Inspector") { model.showInspector.toggle() }
                 .keyboardShortcut("i", modifiers: [.command, .option])

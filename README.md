@@ -33,6 +33,9 @@ own copy.
 
 ## Using it
 
+On the first start a short tour explains every effect, button and setting. Skip it if you like; it stays
+available under **Help → Motion Extractor Tour**.
+
 - **Open** a video (⌘O) or drop it onto the window.
 - **Pick an effect** in the sidebar. Every effect shows a thumbnail of your video.
 - **Tune** it in the inspector. Hover any control to learn what it does and when it matters.

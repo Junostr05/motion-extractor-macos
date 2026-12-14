@@ -86,6 +86,7 @@ final class AppModel {
     var showExportSheet = false
     var showBatch = false
     var showWelcome = false
+    var showTour = false
     var showInspector = true {
         didSet { defaults.set(showInspector, forKey: Pref.inspector) }
     }
@@ -107,7 +108,10 @@ final class AppModel {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         effect = defaults.string(forKey: Pref.effect).flatMap(EffectMode.init) ?? .neutralGrey
-        settings = Pref.loadSettings(defaults)
+        var loaded = Pref.loadSettings(defaults)
+        Pref.adoptEdgeLines(&loaded, defaults)
+        settings = loaded
+        if let data = try? JSONEncoder().encode(loaded) { defaults.set(data, forKey: Pref.settings) }
         var options = ExportOptions()
         options.kind = defaults.string(forKey: Pref.exportKind).flatMap(ExportKind.init) ?? options.kind
         options.encoder = defaults.string(forKey: Pref.encoder).flatMap(Encoder.init) ?? options.encoder
@@ -136,6 +140,18 @@ final class AppModel {
     var isTrimmed: Bool { trimStart > 0.01 || (duration > 0 && trimEnd < duration - 0.05) }
     var isExporting: Bool { export?.phase == .running }
     var canExport: Bool { input != nil && info != nil && !isExporting }
+
+    // MARK: - Tour
+
+    /// Shows the tour once: after installing, or after the first start following an update.
+    func offerTour() {
+        if !showWelcome, defaults.integer(forKey: Pref.tourSeen) < TourSheet.version { showTour = true }
+    }
+
+    func finishTour() {
+        defaults.set(TourSheet.version, forKey: Pref.tourSeen)
+        showTour = false
+    }
 
     // MARK: - Loading
 

@@ -61,7 +61,7 @@ struct EffectSettings: Codable, Equatable {
     /// Trails never fade (lagfun decay = 1).
     var accumulate: Bool = false
     var heatmapPalette: HeatmapPalette = .turbo
-    var edgeMode: EdgeMode = .colormix
+    var edgeMode: EdgeMode = .wires
     var blendMode: BlendMode = .difference
 
     // Fine tuning. Defaults are no-ops, so the documented filter strings stay byte-identical.

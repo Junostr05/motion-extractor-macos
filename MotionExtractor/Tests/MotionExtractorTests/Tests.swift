@@ -10,7 +10,12 @@ private func variants() -> [String: EffectSettings] {
     tuned.tintHue = 40; tuned.denoise = 4; tuned.edgeLow = 0.1; tuned.edgeHigh = 0.4; tuned.paletteInvert = true
     var bg = EffectSettings()
     bg.backgroundMix = 0.4; bg.accumulate = true; bg.heatmapPalette = .magma; bg.edgeMode = .canny; bg.blendMode = .screen
-    return ["default": .default, "basic": basic, "tuned": tuned, "bg": bg]
+    // 1.3 defaulted to the colour edge style; these three must say so explicitly to compare.
+    var standard = EffectSettings.default
+    standard.edgeMode = .colormix
+    basic.edgeMode = .colormix
+    tuned.edgeMode = .colormix
+    return ["default": standard, "basic": basic, "tuned": tuned, "bg": bg]
 }
 
 /// The redesign must not change a single pixel: every filter graph equals what 1.3 produced.
@@ -113,6 +118,15 @@ private func variants() -> [String: EffectSettings] {
     #expect(PreviewQuality.width(shortSide: 720, sourceWidth: 1080, sourceHeight: 1920) == 720)
     #expect(PreviewQuality.width(shortSide: 1080, sourceWidth: 640, sourceHeight: 360) == 640)
     #expect(!PreviewQuality.chip.isEmpty)
+}
+
+@Test @MainActor func linesBecomeTheEdgeStyleOnce() throws {
+    let defaults = try #require(UserDefaults(suiteName: "test.\(UUID().uuidString)"))
+    defaults.set("colormix", forKey: "edgeMode")
+    #expect(AppModel(defaults: defaults).settings.edgeMode == .wires)
+    let model = AppModel(defaults: defaults)
+    model.settings.edgeMode = .colormix
+    #expect(AppModel(defaults: defaults).settings.edgeMode == .colormix, "a later choice stays")
 }
 
 @Test func parsesProgress() {
