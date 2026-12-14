@@ -4,6 +4,8 @@ A native macOS app that reveals hidden movement in video: everything that stands
 only the motion remains. Based on the techniques in
 [Posy's "Motion Extraction"](https://martinoshelf.neocities.org/posy-motion-part1).
 
+![Motion Extractor showing fading motion trails](docs/screenshots/preview.png)
+
 **Requirements:** a Mac with Apple Silicon (M1 or later) and **macOS 27**. Interface in English and German.
 
 ## Install
@@ -31,6 +33,12 @@ Updates come from the GitHub releases of this project. FFmpeg is updated the way
 `brew upgrade` for Homebrew (which may update related packages too), or a fresh verified download for the app's
 own copy.
 
+## Before and after
+
+Everything that stands still disappears; only what moved remains.
+
+![Before and after comparison with the Neutral Grey effect](docs/screenshots/compare.png)
+
 ## Using it
 
 On the first start you choose a language (English or German), then a short tour points at every control.
@@ -46,16 +54,19 @@ turns on help mode: point at anything to have it explained. The **ⓘ** next to 
 - **Batch Export** (⌘B) applies the current look to many videos. Existing files are never overwritten.
 - **Presets** save an effect with all its settings. **Undo** (⌘Z) works for every adjustment.
 
-| Effect | What you see |
-|---|---|
-| Difference | Movement lights up on black |
-| Neutral Grey (Posy) | Still areas turn grey, movement shows its direction |
-| Glow | Movement glows on top of itself |
-| Light Trails | Bright objects leave long-exposure streaks |
-| Fading Trails | Movement leaves comet tails |
-| Heatmap | Colour shows how much is moving |
-| Edges | Line drawing of outlines |
-| Custom Blend | Any of 13 blend modes between two frames |
+## Effects
+
+| | Effect | What you see |
+|---|---|---|
+| <img src="MotionExtractor/Resources/Tour/tour-original.png" width="160" alt="Source frame"> | *Your video* | The unchanged picture |
+| <img src="MotionExtractor/Resources/Tour/tour-grey.png" width="160" alt="Neutral Grey (Posy)"> | Neutral Grey (Posy) | Still areas turn grey, movement shows its direction |
+| <img src="MotionExtractor/Resources/Tour/tour-black.png" width="160" alt="Difference"> | Difference | Movement lights up on black |
+| <img src="MotionExtractor/Resources/Tour/tour-glow.png" width="160" alt="Glow"> | Glow | Movement glows on top of itself |
+| <img src="MotionExtractor/Resources/Tour/tour-trails.png" width="160" alt="Light Trails"> | Light Trails | Bright objects leave long-exposure streaks |
+| <img src="MotionExtractor/Resources/Tour/tour-decay.png" width="160" alt="Fading Trails"> | Fading Trails | Movement leaves comet tails |
+| <img src="MotionExtractor/Resources/Tour/tour-heat.png" width="160" alt="Heatmap"> | Heatmap | Colour shows how much is moving |
+| <img src="MotionExtractor/Resources/Tour/tour-edge.png" width="160" alt="Edges"> | Edges | Line drawing of outlines |
+| <img src="MotionExtractor/Resources/Tour/tour-blend.png" width="160" alt="Custom Blend"> | Custom Blend | Any of 13 blend modes between two frames |
 
 ## Build from source
 
